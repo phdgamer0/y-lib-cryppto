@@ -1,6 +1,6 @@
 .TH CRYPTO 3 "" "y--" "y-- library"
 .SH NAME
-Crypto \- Hash functions: CRC32, MD5, SHA1, SHA256, SHA3, Keccak and HMAC. Results are lower\-case hex strings.
+Crypto \- Hashes, HMAC, random bytes, key derivation, ciphers and key pairs (OpenSSL). Bytes are a list of ints from 0 to 255; where data is asked, a str is taken as its bytes.
 .SH SYNOPSIS
 import Crypto
 .SH FUNCTION
@@ -46,7 +46,103 @@ HMAC of data with key, using SHA\-256.
 .SH FUNCTION
 .B Crypto.HashFile(algorithm: str, path: str, bits?: int) \-> str
 .PP
-Digest of a file's content, read in blocks. algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits applies to sha3 and keccak.
+Digest of a file's content, read in blocks. algorithm is "crc32", "md5", "sha1", "sha256", "sha3", "keccak", or any name from Digests() such as "sha512"; bits applies to sha3 and keccak.
+.SH FUNCTION
+.B Crypto.Digests() \-> list[str]
+.PP
+Names of every digest OpenSSL offers here, for Digest, Hmac, Hasher and the key functions.
+.SH FUNCTION
+.B Crypto.Ciphers() \-> list[str]
+.PP
+Names of every cipher OpenSSL offers here, for Encrypt and Decrypt.
+.SH FUNCTION
+.B Crypto.Digest(algorithm: str, data: str | list[int]) \-> str
+.PP
+Hex digest with any OpenSSL digest: "sha512", "sha384", "sha512\-256", "blake2b512", "sha3\-256", ...
+.SH FUNCTION
+.B Crypto.DigestBytes(algorithm: str, data: str | list[int]) \-> list[int]
+.PP
+The digest as bytes.
+.SH FUNCTION
+.B Crypto.Hmac(algorithm: str, data: str | list[int], key: str | list[int]) \-> str
+.PP
+Hex HMAC of data with key, using any OpenSSL digest.
+.SH FUNCTION
+.B Crypto.RandomBytes(n: int) \-> list[int]
+.PP
+n bytes from the system's cryptographic random source. Use it for keys, salts and nonces.
+.SH FUNCTION
+.B Crypto.RandomHex(n: int) \-> str
+.PP
+n random bytes as 2n hex digits, for tokens and ids.
+.SH FUNCTION
+.B Crypto.RandomInt(low: int, high: int) \-> int
+.PP
+A random int from low to high, both included, every value equally likely.
+.SH FUNCTION
+.B Crypto.GenerateKey(bytes?: int) \-> list[int]
+.PP
+A random secret key (default 32 bytes, for a 256\-bit cipher).
+.SH FUNCTION
+.B Crypto.BytesOf(text: str) \-> list[int]
+.PP
+The bytes of a string (UTF\-8).
+.SH FUNCTION
+.B Crypto.TextOf(bytes: list[int]) \-> str
+.PP
+The string made of the bytes.
+.SH FUNCTION
+.B Crypto.ToHex(data: str | list[int]) \-> str
+.PP
+Lower\-case hex text of bytes.
+.SH FUNCTION
+.B Crypto.FromHex(hex: str) \-> list[int]
+.PP
+The bytes of hex text.
+.SH FUNCTION
+.B Crypto.ToBase64(data: str | list[int]) \-> str
+.PP
+Base64 text of bytes.
+.SH FUNCTION
+.B Crypto.FromBase64(text: str) \-> list[int]
+.PP
+The bytes of Base64 text.
+.SH FUNCTION
+.B Crypto.ConstantTimeEqual(a: str | list[int], b: str | list[int]) \-> bool
+.PP
+Compare two secrets (a tag, a token) in time that does not depend on where they differ.
+.SH FUNCTION
+.B Crypto.Pbkdf2(password: str | list[int], salt: str | list[int], iterations: int, length: int, digest?: str) \-> list[int]
+.PP
+Derive a key from a password with PBKDF2\-HMAC (digest default sha256). Use a random salt and a high iteration count.
+.SH FUNCTION
+.B Crypto.Scrypt(password: str | list[int], salt: str | list[int], n: int, r: int, p: int, length: int) \-> list[int]
+.PP
+Derive a key from a password with scrypt (memory\-hard). n is a power of two, for example 32768 with r 8 and p 1.
+.SH FUNCTION
+.B Crypto.Hkdf(key: str | list[int], salt: str | list[int], info: str | list[int], length: int, digest?: str) \-> list[int]
+.PP
+Derive a key from key material that is already random (for example the result of derive) with HKDF. Not for passwords.
+.SH FUNCTION
+.B Crypto.Encrypt(cipher: str, key: str | list[int], iv: str | list[int], data: str | list[int], extra?: str | list[int]) \-> list[int]
+.PP
+Encrypt data. With an authenticated cipher the 16\-byte tag is appended to the result, and extra is data that is authenticated but not encrypted. cipher is an OpenSSL name such as "aes\-256\-gcm", "chacha20\-poly1305" (authenticated: prefer these), "aes\-256\-cbc" or "aes\-256\-ctr". Never use a nonce twice with one key.
+.SH FUNCTION
+.B Crypto.Decrypt(cipher: str, key: str | list[int], iv: str | list[int], data: str | list[int], extra?: str | list[int]) \-> list[int]
+.PP
+Decrypt the result of Encrypt. With an authenticated cipher a wrong key, nonce, extra data or a changed message raises ValueError. cipher is an OpenSSL name such as "aes\-256\-gcm", "chacha20\-poly1305" (authenticated: prefer these), "aes\-256\-cbc" or "aes\-256\-ctr". Never use a nonce twice with one key.
+.SH FUNCTION
+.B Crypto.GenerateKeyPair(type: str, option?: int | str) \-> Key
+.PP
+A new key pair. type is "rsa" (option: bits, default 3072), "ec" (option: curve, default "P\-256"; also "P\-384", "P\-521", "secp256k1"), "ed25519" or "ed448" (signatures), "x25519" or "x448" (key agreement).
+.SH FUNCTION
+.B Crypto.LoadPrivateKey(pem: str, password?: str) \-> Key
+.PP
+A key pair from PEM text (as written by privatePem). password is needed when the PEM is encrypted.
+.SH FUNCTION
+.B Crypto.LoadPublicKey(pem: str) \-> Key
+.PP
+A public key from PEM text (as written by publicPem).
 .SH CLASS
 .B Crypto.Hasher
 .PP
@@ -54,7 +150,7 @@ A hash computed piece by piece, for data that does not fit in one string. Owns a
 .SH CONSTRUCTOR
 .B Crypto.Hasher(algorithm: str, bits?: int) \-> Hasher
 .PP
-algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits (224, 256, 384, 512) applies to sha3 and keccak.
+algorithm is "crc32", "md5", "sha1", "sha256", "sha3", "keccak", or any name from Digests() such as "sha512"; bits (224, 256, 384, 512) applies to sha3 and keccak.
 .SH METHOD
 .B Hasher.close() \-> None
 .PP
@@ -79,3 +175,55 @@ The digest of everything fed so far.
 .B Hasher.reset() \-> None
 .PP
 Start again with no data.
+.SH CLASS
+.B Crypto.Key
+.PP
+A public key, or a key pair (public and private). Made by GenerateKeyPair, LoadPrivateKey or LoadPublicKey. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+.SH METHOD
+.B Key.close() \-> None
+.PP
+Release the resource now. Safe to call twice.
+.SH METHOD
+.B Key.closed() \-> bool
+.PP
+True once the resource was released.
+.SH METHOD
+.B Key.type() \-> str
+.PP
+"rsa", "ec", "ed25519", "ed448", "x25519" or "x448".
+.SH METHOD
+.B Key.bits() \-> int
+.PP
+Key size in bits.
+.SH METHOD
+.B Key.isPrivate() \-> bool
+.PP
+True when the private part is present.
+.SH METHOD
+.B Key.publicPem() \-> str
+.PP
+The public key as PEM text. Safe to give away.
+.SH METHOD
+.B Key.privatePem(password?: str) \-> str
+.PP
+The key pair as PEM text (PKCS#8). With a password the text is encrypted with AES\-256. Keep it secret.
+.SH METHOD
+.B Key.sign(data: str | list[int], digest?: str) \-> list[int]
+.PP
+Signature of data with the private key (rsa, ec, ed25519, ed448). digest (default sha256) is not used by ed25519 and ed448.
+.SH METHOD
+.B Key.verify(data: str | list[int], signature: list[int], digest?: str) \-> bool
+.PP
+True when the signature of data was made by this key's private part.
+.SH METHOD
+.B Key.encrypt(data: str | list[int]) \-> list[int]
+.PP
+Encrypt a short secret (such as a cipher key) to this rsa key, with OAEP and SHA\-256. Only the private key can read it.
+.SH METHOD
+.B Key.decrypt(data: str | list[int]) \-> list[int]
+.PP
+Decrypt what encrypt made, with the rsa private key.
+.SH METHOD
+.B Key.derive(peer: Key) \-> list[int]
+.PP
+The secret shared by this private key and the other side's public key (ec, x25519, x448). Both sides get the same bytes; pass them through Hkdf before use as a cipher key.

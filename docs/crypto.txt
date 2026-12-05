@@ -1,5 +1,5 @@
 MODULE: Crypto
-PURPOSE: Hash functions: CRC32, MD5, SHA1, SHA256, SHA3, Keccak and HMAC. Results are lower-case hex strings.
+PURPOSE: Hashes, HMAC, random bytes, key derivation, ciphers and key pairs (OpenSSL). Bytes are a list of ints from 0 to 255; where data is asked, a str is taken as its bytes.
 
 Import:
     import Crypto
@@ -47,7 +47,103 @@ FUNCTION: Crypto.HmacSHA256(data: str, key: str) -> str
 
 ----------------------------------------------------------------------------
 FUNCTION: Crypto.HashFile(algorithm: str, path: str, bits?: int) -> str
-    Digest of a file's content, read in blocks. algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits applies to sha3 and keccak.
+    Digest of a file's content, read in blocks. algorithm is "crc32", "md5", "sha1", "sha256", "sha3", "keccak", or any name from Digests() such as "sha512"; bits applies to sha3 and keccak.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Digests() -> list[str]
+    Names of every digest OpenSSL offers here, for Digest, Hmac, Hasher and the key functions.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Ciphers() -> list[str]
+    Names of every cipher OpenSSL offers here, for Encrypt and Decrypt.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Digest(algorithm: str, data: str | list[int]) -> str
+    Hex digest with any OpenSSL digest: "sha512", "sha384", "sha512-256", "blake2b512", "sha3-256", ...
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.DigestBytes(algorithm: str, data: str | list[int]) -> list[int]
+    The digest as bytes.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Hmac(algorithm: str, data: str | list[int], key: str | list[int]) -> str
+    Hex HMAC of data with key, using any OpenSSL digest.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.RandomBytes(n: int) -> list[int]
+    n bytes from the system's cryptographic random source. Use it for keys, salts and nonces.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.RandomHex(n: int) -> str
+    n random bytes as 2n hex digits, for tokens and ids.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.RandomInt(low: int, high: int) -> int
+    A random int from low to high, both included, every value equally likely.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.GenerateKey(bytes?: int) -> list[int]
+    A random secret key (default 32 bytes, for a 256-bit cipher).
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.BytesOf(text: str) -> list[int]
+    The bytes of a string (UTF-8).
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.TextOf(bytes: list[int]) -> str
+    The string made of the bytes.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.ToHex(data: str | list[int]) -> str
+    Lower-case hex text of bytes.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.FromHex(hex: str) -> list[int]
+    The bytes of hex text.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.ToBase64(data: str | list[int]) -> str
+    Base64 text of bytes.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.FromBase64(text: str) -> list[int]
+    The bytes of Base64 text.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.ConstantTimeEqual(a: str | list[int], b: str | list[int]) -> bool
+    Compare two secrets (a tag, a token) in time that does not depend on where they differ.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Pbkdf2(password: str | list[int], salt: str | list[int], iterations: int, length: int, digest?: str) -> list[int]
+    Derive a key from a password with PBKDF2-HMAC (digest default sha256). Use a random salt and a high iteration count.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Scrypt(password: str | list[int], salt: str | list[int], n: int, r: int, p: int, length: int) -> list[int]
+    Derive a key from a password with scrypt (memory-hard). n is a power of two, for example 32768 with r 8 and p 1.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Hkdf(key: str | list[int], salt: str | list[int], info: str | list[int], length: int, digest?: str) -> list[int]
+    Derive a key from key material that is already random (for example the result of derive) with HKDF. Not for passwords.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Encrypt(cipher: str, key: str | list[int], iv: str | list[int], data: str | list[int], extra?: str | list[int]) -> list[int]
+    Encrypt data. With an authenticated cipher the 16-byte tag is appended to the result, and extra is data that is authenticated but not encrypted. cipher is an OpenSSL name such as "aes-256-gcm", "chacha20-poly1305" (authenticated: prefer these), "aes-256-cbc" or "aes-256-ctr". Never use a nonce twice with one key.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Decrypt(cipher: str, key: str | list[int], iv: str | list[int], data: str | list[int], extra?: str | list[int]) -> list[int]
+    Decrypt the result of Encrypt. With an authenticated cipher a wrong key, nonce, extra data or a changed message raises ValueError. cipher is an OpenSSL name such as "aes-256-gcm", "chacha20-poly1305" (authenticated: prefer these), "aes-256-cbc" or "aes-256-ctr". Never use a nonce twice with one key.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.GenerateKeyPair(type: str, option?: int | str) -> Key
+    A new key pair. type is "rsa" (option: bits, default 3072), "ec" (option: curve, default "P-256"; also "P-384", "P-521", "secp256k1"), "ed25519" or "ed448" (signatures), "x25519" or "x448" (key agreement).
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.LoadPrivateKey(pem: str, password?: str) -> Key
+    A key pair from PEM text (as written by privatePem). password is needed when the PEM is encrypted.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.LoadPublicKey(pem: str) -> Key
+    A public key from PEM text (as written by publicPem).
 
 ----------------------------------------------------------------------------
 CLASS: Crypto.Hasher
@@ -55,7 +151,7 @@ CLASS: Crypto.Hasher
 
 
 CONSTRUCTOR: Crypto.Hasher(algorithm: str, bits?: int) -> Hasher
-    algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits (224, 256, 384, 512) applies to sha3 and keccak.
+    algorithm is "crc32", "md5", "sha1", "sha256", "sha3", "keccak", or any name from Digests() such as "sha512"; bits (224, 256, 384, 512) applies to sha3 and keccak.
 
 
 METHOD: Hasher.close() -> None
@@ -80,3 +176,55 @@ METHOD: Hasher.hex() -> str
 
 METHOD: Hasher.reset() -> None
     Start again with no data.
+
+----------------------------------------------------------------------------
+CLASS: Crypto.Key
+    A public key, or a key pair (public and private). Made by GenerateKeyPair, LoadPrivateKey or LoadPublicKey. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+METHOD: Key.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Key.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Key.type() -> str
+    "rsa", "ec", "ed25519", "ed448", "x25519" or "x448".
+
+
+METHOD: Key.bits() -> int
+    Key size in bits.
+
+
+METHOD: Key.isPrivate() -> bool
+    True when the private part is present.
+
+
+METHOD: Key.publicPem() -> str
+    The public key as PEM text. Safe to give away.
+
+
+METHOD: Key.privatePem(password?: str) -> str
+    The key pair as PEM text (PKCS#8). With a password the text is encrypted with AES-256. Keep it secret.
+
+
+METHOD: Key.sign(data: str | list[int], digest?: str) -> list[int]
+    Signature of data with the private key (rsa, ec, ed25519, ed448). digest (default sha256) is not used by ed25519 and ed448.
+
+
+METHOD: Key.verify(data: str | list[int], signature: list[int], digest?: str) -> bool
+    True when the signature of data was made by this key's private part.
+
+
+METHOD: Key.encrypt(data: str | list[int]) -> list[int]
+    Encrypt a short secret (such as a cipher key) to this rsa key, with OAEP and SHA-256. Only the private key can read it.
+
+
+METHOD: Key.decrypt(data: str | list[int]) -> list[int]
+    Decrypt what encrypt made, with the rsa private key.
+
+
+METHOD: Key.derive(peer: Key) -> list[int]
+    The secret shared by this private key and the other side's public key (ec, x25519, x448). Both sides get the same bytes; pass them through Hkdf before use as a cipher key.

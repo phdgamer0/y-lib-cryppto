@@ -1,0 +1,120 @@
+import Crypto
+import * from Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function zeros(n): {
+    let out = []
+    for _i in range(n) do: {
+        out.append(0)
+    }
+    return out
+}
+
+define function vectors(): {
+    ~ published test vectors
+    check("Digest sha512", Digest("sha512", "abc"), "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+    check("Digest sha256 = SHA256", Digest("sha256", "abc"), SHA256("abc"))
+    check("Digest of bytes", Digest("sha256", [97, 98, 99]), SHA256("abc"))
+    check("DigestBytes", ToHex(DigestBytes("md5", "abc")), MD5("abc"))
+    check("Hmac sha256", Hmac("sha256", "The quick brown fox jumps over the lazy dog", "key"), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8")
+    check("Pbkdf2 c=1", ToHex(Pbkdf2("password", "salt", 1, 32)), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
+    check("Pbkdf2 c=2", ToHex(Pbkdf2("password", "salt", 2, 32)), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
+    check("Scrypt RFC 7914", ToHex(Scrypt("password", "NaCl", 1024, 8, 16, 64)), "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640")
+    check("Hkdf RFC 5869 case 1", ToHex(Hkdf(FromHex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"), FromHex("000102030405060708090a0b0c"), FromHex("f0f1f2f3f4f5f6f7f8f9"), 42)), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
+    check("AES-256-GCM empty", ToHex(Encrypt("aes-256-gcm", zeros(32), zeros(12), [])), "530f8afbc74536b9a963b4f1c4cb738b")
+    check("AES-256-GCM one block", ToHex(Encrypt("aes-256-gcm", zeros(32), zeros(12), zeros(16))), "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919")
+    check("Base64", ToBase64("hello"), "aGVsbG8=")
+    check("Base64 back", TextOf(FromBase64("aGVsbG8=")), "hello")
+    check("Base64 no padding", FromBase64("AAEC"), [0, 1, 2])
+    check("Hex", ToHex([0, 15, 255]), "000fff")
+    check("Hex back", FromHex("000FFF"), [0, 15, 255])
+    check("BytesOf", BytesOf("hi"), [104, 105])
+}
+
+define function ciphers(): {
+    let key = GenerateKey()
+    let nonce = RandomBytes(12)
+    let box = Encrypt("aes-256-gcm", key, nonce, "attack at dawn", "header")
+    println(length(key), length(box), TextOf(Decrypt("aes-256-gcm", key, nonce, box, "header")))
+    try: { Decrypt("aes-256-gcm", key, nonce, box, "other header") } catch Error as e do: { println(e.message) }
+    box[0] = (box[0] + 1) % 256
+    try: { Decrypt("aes-256-gcm", key, nonce, box, "header") } catch Error as e do: { println(e.message) }
+    let cc = Encrypt("chacha20-poly1305", key, nonce, "second cipher")
+    println(TextOf(Decrypt("chacha20-poly1305", key, nonce, cc)))
+    let iv = RandomBytes(16)
+    let cbc = Encrypt("aes-256-cbc", key, iv, "sixteen byte msg")
+    println(length(cbc), TextOf(Decrypt("aes-256-cbc", key, iv, cbc)), TextOf(Decrypt("aes-256-ctr", key, iv, Encrypt("aes-256-ctr", key, iv, "ctr"))))
+    try: { Encrypt("aes-256-gcm", [1, 2, 3], nonce, "x") } catch Error as e do: { println(e.message) }
+    try: { Encrypt("aes-256-cbc", key, [1], "x") } catch Error as e do: { println(e.message) }
+    try: { Encrypt("no-such-cipher", key, nonce, "x") } catch Error as e do: { println(e.message) }
+    try: { Encrypt("aes-256-cbc", key, iv, "x", "extra") } catch Error as e do: { println(e.message) }
+}
+
+define function keys(): {
+    let ed = GenerateKeyPair("ed25519")
+    let sig = ed.sign("message")
+    println(ed.type(), ed.bits(), ed.isPrivate(), length(sig), ed.verify("message", sig), ed.verify("messagE", sig))
+    let pub = LoadPublicKey(ed.publicPem())
+    println(pub.isPrivate(), pub.verify("message", sig), ed.publicPem().startswith("-----BEGIN PUBLIC KEY-----"))
+    try: { pub.sign("x") } catch Error as e do: { println(e.message) }
+    try: { pub.privatePem() } catch Error as e do: { println(e.message) }
+    let again = LoadPrivateKey(ed.privatePem())
+    println(again.sign("message") === sig)
+    let locked = ed.privatePem("secret")
+    println(locked.startswith("-----BEGIN ENCRYPTED PRIVATE KEY-----"), LoadPrivateKey(locked, "secret").sign("message") === sig)
+    try: { LoadPrivateKey(locked, "wrong") } catch Error as e do: { println(e.message.startswith("Crypto.LoadPrivateKey: not a private key in PEM form, or the password is wrong")) }
+    try: { LoadPublicKey("not a key") } catch Error as e do: { println(e.message.startswith("Crypto.LoadPublicKey: not a public key in PEM form")) }
+
+    let rsa = GenerateKeyPair("rsa", 2048)
+    let rs = rsa.sign("doc", "sha512")
+    println(rsa.type(), rsa.bits(), length(rs), rsa.verify("doc", rs, "sha512"), rsa.verify("doc", rs), TextOf(rsa.decrypt(rsa.encrypt("a cipher key"))))
+    try: { LoadPublicKey(rsa.publicPem()).decrypt([1, 2]) } catch Error as e do: { println(e.message) }
+    try: { ed.encrypt("x") } catch Error as e do: { println(e.message) }
+
+    let ec1 = GenerateKeyPair("ec")
+    let ec2 = GenerateKeyPair("ec", "P-256")
+    let es = ec1.sign("m")
+    println(ec1.type(), ec1.bits(), ec1.verify("m", es), ec2.verify("m", es), ec1.derive(ec2) === ec2.derive(ec1), length(ec1.derive(ec2)), GenerateKeyPair("ec", "P-384").bits())
+    let x1 = GenerateKeyPair("x25519")
+    let x2 = GenerateKeyPair("x25519")
+    let shared = x1.derive(LoadPublicKey(x2.publicPem()))
+    println(shared === x2.derive(x1), length(shared), length(Hkdf(shared, "salt", "chat key", 32)))
+    try: { x1.derive(ec1) } catch Error as e do: { println(e.message.startswith("Crypto.Key.derive: these two keys cannot agree")) }
+    try: { GenerateKeyPair("dsa9") } catch Error as e do: { println(e.message) }
+    try: { GenerateKeyPair("rsa", 512) } catch Error as e do: { println(e.message) }
+    try: { GenerateKeyPair("ec", "no-curve") } catch Error as e do: { println(e.message.startswith("Crypto.GenerateKeyPair: cannot generate the key")) }
+}
+
+define function main(): {
+    vectors()
+    ciphers()
+    keys()
+    println(length(RandomBytes(20)), length(RandomHex(8)), RandomBytes(16) === RandomBytes(16), RandomInt(5, 5))
+    let r = RandomInt(-3, 3)
+    println(r >= -3 and r <= 3, Digests().contains("sha512"), Digests().contains("sha2-512"), Ciphers().contains("aes-256-gcm"), Ciphers().contains("chacha20-poly1305"))
+    println(Digest("sha2-512", "abc") === Digest("sha512", "abc"), Digest("blake2b512", "abc") === "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923")
+    println(ConstantTimeEqual("tag", "tag"), ConstantTimeEqual("tag", "tab"), ConstantTimeEqual([1, 2], [1, 2, 3]))
+    let h = Hasher("sha512")
+    h.add("a")
+    println(h.hex() === Digest("sha512", "a"))
+    h.add("bc")
+    println(h.hex() === Digest("sha512", "abc"))
+    h.reset()
+    h.add("abc")
+    println(h.hex() === Digest("sha512", "abc"))
+    try: { Digest("sha999", "x") } catch Error as e do: { println(e.message) }
+    try: { FromHex("abc") } catch Error as e do: { println(e.message) }
+    try: { FromHex("zz") } catch Error as e do: { println(e.message) }
+    try: { FromBase64("a") } catch Error as e do: { println(e.message) }
+    try: { RandomBytes(-1) } catch Error as e do: { println(e.message) }
+    try: { RandomInt(2, 1) } catch Error as e do: { println(e.message) }
+    try: { Pbkdf2("p", "s", 0, 32) } catch Error as e do: { println(e.message) }
+}

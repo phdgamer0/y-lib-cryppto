@@ -1,6 +1,18 @@
 # Cryptographic Hash Functions for y-- (Ymm)
 
-Hash functions for y--: CRC32, MD5, SHA-1, SHA-256, SHA-3 and Keccak (224, 256, 384, 512 bits), Double-SHA-256, HMAC (MD5, SHA-1, SHA-256), file hashing, and an incremental `Hasher`. It does not offer ciphers, key derivation or random bytes.
+Cryptography for y--, on OpenSSL (version 3 or later) and the bundled hash-library:
+
+- **Hashes:** CRC32, MD5, SHA-1, SHA-256, SHA-3 and Keccak in four sizes, and through `Digest` every digest OpenSSL
+  has (SHA-384, SHA-512, BLAKE2, ...). HMAC with any of them. `HashFile`, and an incremental `Hasher`.
+- **Random:** `RandomBytes`, `RandomHex`, `RandomInt`, `GenerateKey`, from the system's cryptographic source.
+- **Key derivation:** `Pbkdf2` and `Scrypt` for passwords, `Hkdf` for key material.
+- **Ciphers:** `Encrypt` / `Decrypt` with any OpenSSL cipher: AES-GCM and ChaCha20-Poly1305 (authenticated), AES-CBC, AES-CTR.
+- **Key pairs:** `GenerateKeyPair` for RSA, elliptic curves, Ed25519, Ed448, X25519, X448; PEM export and import
+  (optionally password-protected); `sign`, `verify`, RSA `encrypt` / `decrypt`, and `derive` for key agreement.
+- **Encodings:** hex, Base64, text and bytes, and `ConstantTimeEqual`.
+
+Bytes are a list of ints from 0 to 255. Where a function asks for data, a str is taken as its bytes.
+Not included: X.509 certificates and TLS (TLS belongs to the Http library).
 
 ## Installation
 
@@ -19,16 +31,32 @@ import Crypto
 
 define function main(): {
     println(Crypto.SHA256("hello world"))
-    println(Crypto.SHA3("hello world", 512))
-    println(Crypto.HmacSHA256("message", "key"))
-    println(Crypto.HashFile("sha256", "data.bin"))
+    println(Crypto.Digest("sha512", "hello world"))
+    println(Crypto.Hmac("sha256", "message", "key"))
 
-    let h = Crypto.Hasher("sha256")
-    h.add("hello ")
-    h.add("world")
-    println(h.hex())
+    ~ a password becomes a key; a message is encrypted and authenticated
+    let salt = Crypto.RandomBytes(16)
+    let key = Crypto.Scrypt("correct horse", salt, 32768, 8, 1, 32)
+    let nonce = Crypto.RandomBytes(12)
+    let box = Crypto.Encrypt("aes-256-gcm", key, nonce, "attack at dawn")
+    println(Crypto.TextOf(Crypto.Decrypt("aes-256-gcm", key, nonce, box)))
+
+    ~ a key pair signs; anyone with the public key verifies
+    let pair = Crypto.GenerateKeyPair("ed25519")
+    let sig = pair.sign("document")
+    let pub = Crypto.LoadPublicKey(pair.publicPem())
+    println(pub.verify("document", sig))
+
+    ~ two sides agree on a secret
+    let mine = Crypto.GenerateKeyPair("x25519")
+    let theirs = Crypto.GenerateKeyPair("x25519")
+    println(mine.derive(theirs) === theirs.derive(mine))
 }
 ```
+
+Rules that keep it safe: never use a nonce twice with one key; prefer the authenticated ciphers; pass the result
+of `derive` through `Hkdf` before using it as a cipher key; MD5 and SHA-1 are for checksums of old formats only.
+Compare results with `===` (in y-- `==` compares truthiness).
 
 Every function checks its arguments: `Crypto.HmacSHA256("data", 5)` raises
 `TypeError: Crypto.HmacSHA256: argument 2 'key' must be str, got int`.

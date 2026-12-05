@@ -1,10 +1,12 @@
-// Crypto: the hash functions of the bundled hash-library (CRC32, MD5, SHA1, SHA256, SHA3, Keccak, HMAC).
+// Crypto. This file: the hash functions of the bundled hash-library (CRC32, MD5, SHA1, SHA256, SHA3, Keccak,
+// HMAC), which take any y-- value. openssl.cpp: everything else, on OpenSSL.
 #include "ymmlib.hpp"
 #include "crypto_hash.hpp"
 #include "hash-library/crc32.h"
 #include "hash-library/hmac.h"
 #include <fstream>
 using namespace ymmlib;
+void registerOpenssl(Module &m); // openssl.cpp
 
 // hash-library picks the digest size in the constructor; computeHash<> default-constructs, so each size gets a type
 #define SIZED(Name, Base, Bits) \
@@ -21,12 +23,7 @@ static int bitsArg(Args &a, size_t i, const char *fn) {
 	return (int)b;
 }
 
-// an incremental hash of any algorithm, behind one interface
-struct Hasher {
-	std::function<void(const std::string &)> add;
-	std::function<std::string()> hex;
-	std::function<void()> reset;
-};
+#include "hasher.hpp"
 template <class H> static Hasher *hasherOf() {
 	auto h = std::make_shared<H>();
 	return new Hasher{[h](const std::string &s) { h->add(s.data(), s.size()); }, [h]() { return h->getHash(); }, [h]() { h->reset(); }};
@@ -38,12 +35,12 @@ static Hasher *makeHasher(const std::string &alg, int bits) {
 	if (alg == "sha256") return hasherOf<HL_SHA256>();
 	if (alg == "sha3") return bits == 224 ? hasherOf<SHA3_224>() : bits == 384 ? hasherOf<SHA3_384>() : bits == 512 ? hasherOf<SHA3_512>() : hasherOf<SHA3_256>();
 	if (alg == "keccak") return bits == 224 ? hasherOf<Keccak_224>() : bits == 384 ? hasherOf<Keccak_384>() : bits == 512 ? hasherOf<Keccak_512>() : hasherOf<Keccak_256>();
-	return nullptr;
+	return opensslHasher(alg); // any other digest OpenSSL knows, or nullptr
 }
-static const char *ALGS = "\"crc32\", \"md5\", \"sha1\", \"sha256\", \"sha3\" or \"keccak\"";
+static const char *ALGS = "\"crc32\", \"md5\", \"sha1\", \"sha256\", \"sha3\", \"keccak\", or any name from Digests() such as \"sha512\"";
 
 extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std::string> &symbols) {
-	Module m(env, symbols, "Crypto", "Hash functions: CRC32, MD5, SHA1, SHA256, SHA3, Keccak and HMAC. Results are lower-case hex strings.");
+	Module m(env, symbols, "Crypto", "Hashes, HMAC, random bytes, key derivation, ciphers and key pairs (OpenSSL). Bytes are a list of ints from 0 to 255; where data is asked, a str is taken as its bytes.");
 	const char *anyDoc = " A str is hashed as its bytes; a number or bool as its text; a list, tuple or vector as the hashes of its elements in order; a dict or set independent of order; a file object by its content.";
 	m.fn("CRC32", {{"data", "any"}}, "str", std::string("CRC32 checksum (8 hex digits).") + anyDoc, [](Args &a) { return Value::String(computeHash<CRC32>(a.v(0))); });
 	m.fn("MD5", {{"data", "any"}}, "str", std::string("MD5 digest (32 hex digits). Not safe against collisions.") + anyDoc, [](Args &a) { return Value::String(computeHash<HL_MD5>(a.v(0))); });
@@ -86,5 +83,6 @@ extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std:
 	H.method("addBytes", {{"data", "list[int]"}}, "None", "Feed bytes given as ints from 0 to 255.", [](Args &a) { a.handle<Hasher>()->add(bytesOf(a.v(0), "Crypto.Hasher.addBytes", a.line, a.col)); return Value::None(); });
 	H.method("hex", {}, "str", "The digest of everything fed so far.", [](Args &a) { return Value::String(a.handle<Hasher>()->hex()); });
 	H.method("reset", {}, "None", "Start again with no data.", [](Args &a) { a.handle<Hasher>()->reset(); return Value::None(); });
+	registerOpenssl(m);
 	m.finish();
 }
