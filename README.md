@@ -1,6 +1,6 @@
 # Cryptographic Hash Functions for y-- (Ymm)
 
-Cryptographic hashing library providing MD5, SHA-1, SHA-256, SHA-3, Keccak, and Double-SHA-256 for y--.
+Hash functions for y--: CRC32, MD5, SHA-1, SHA-256, SHA-3 and Keccak (224, 256, 384, 512 bits), Double-SHA-256, HMAC (MD5, SHA-1, SHA-256), file hashing, and an incremental `Hasher`. It does not offer ciphers, key derivation or random bytes.
 
 ## Installation
 
@@ -16,19 +16,35 @@ This will automatically clone the repository, build the shared library (`liby-cr
 
 ```ymm
 import Crypto
-import * from Crypto
 
 define function main(): {
-    digest = Crypto.SHA256("hello world")
-    print("SHA-256: " + digest)
+    println(Crypto.SHA256("hello world"))
+    println(Crypto.SHA3("hello world", 512))
+    println(Crypto.HmacSHA256("message", "key"))
+    println(Crypto.HashFile("sha256", "data.bin"))
+
+    let h = Crypto.Hasher("sha256")
+    h.add("hello ")
+    h.add("world")
+    println(h.hex())
 }
 ```
+
+Every function checks its arguments: `Crypto.HmacSHA256("data", 5)` raises
+`TypeError: Crypto.HmacSHA256: argument 2 'key' must be str, got int`.
+
+## Building and testing
+
+The library is written on [`y-lib-kit`](../y-lib-kit) (`ymmlib.hpp`). With `y---lang` and `y-lib-kit` next to this
+folder: `bash ../y-lib-kit/libtest.sh . ../y---lang` builds it, runs `tests/` on the VM, from `.ymc` and as a
+native executable, and rewrites `docs/` from the library's own declarations.
 
 ## Documentation
 
 Full documentation, including manual pages and reference texts, are available in the [`docs/`](docs/) directory:
-- `crypto.man`: UNIX troff man page
-- `crypto.txt`: Plaintext documentation reference
+- `crypto.txt`: plain text reference
+- `crypto.man`: man page
+- `crypto.json`: the same content for tools (language server, strict checker)
 
 You can view the documentation using:
 ```bash

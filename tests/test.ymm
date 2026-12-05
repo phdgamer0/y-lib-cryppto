@@ -1,0 +1,59 @@
+import Crypto
+import * from Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function errors(): {
+    try: { SHA3("abc", 100) } catch Error as e do: { println(e.message) }
+    try: { Hasher("sha999") } catch Error as e do: { println(e.message) }
+    try: { HashFile("md5", "no_such_file.bin") } catch Error as e do: { println(e.message) }
+    try: { HmacSHA256("data", 5) } catch Error as e do: { println(e.message) }
+    try: { MD5() } catch Error as e do: { println(e.message) }
+    let h = Hasher("md5")
+    h.close()
+    try: { h.add("x") } catch Error as e do: { println(e.message) }
+    try: { h.addBytes([1, 300]) } catch Error as e do: { println(e.message) }
+}
+
+define function main(): {
+    ~ published test vectors
+    check("CRC32", CRC32("abc"), "352441c2")
+    check("MD5", MD5("abc"), "900150983cd24fb0d6963f7d28e17f72")
+    check("SHA1", SHA1("abc"), "a9993e364706816aba3e25717850c26c9cd0d89d")
+    check("SHA256", SHA256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    check("SHA3 default 256", SHA3("abc"), "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")
+    check("SHA3 224", SHA3("abc", 224), "e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf")
+    check("SHA3 512", SHA3("abc", 512), "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0")
+    check("Keccak 256", Keccak("abc"), "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45")
+    let fox = "The quick brown fox jumps over the lazy dog"
+    check("HmacMD5", HmacMD5(fox, "key"), "80070713463e7749b90c2dc24911e275")
+    check("HmacSHA1", HmacSHA1(fox, "key"), "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9")
+    check("HmacSHA256", HmacSHA256(fox, "key"), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8")
+    check("DoubleSHA256", DoubleSHA256("abc"), SHA256(SHA256("abc")))
+    check("HashFile", HashFile("sha256", "data.txt"), SHA256("abc"))
+    check("HashFile sha3 512", HashFile("sha3", "data.txt", 512), SHA3("abc", 512))
+
+    let h = Crypto.Hasher("sha256")
+    h.add("a")
+    check("Hasher partial", h.hex(), SHA256("a"))
+    h.addBytes([98, 99])
+    check("Hasher add + addBytes", h.hex(), SHA256("abc"))
+    h.reset()
+    h.add("abc")
+    check("Hasher reset", h.hex(), SHA256("abc"))
+    let k = Hasher("keccak", 512)
+    k.add("abc")
+    check("Hasher keccak 512", k.hex(), Keccak("abc", 512))
+
+    ~ structured values: order matters for a list, not for a set or a dict
+    println(MD5([1, 2]) === MD5([2, 1]), MD5({1, 2}) === MD5({2, 1}), MD5({"a": 1, "b": 2}) === MD5({"b": 2, "a": 1}))
+    println(MD5(12) === MD5("12"), length(SHA3("x", 384)), length(Keccak("x", 224)))
+    errors()
+}

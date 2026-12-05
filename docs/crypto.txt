@@ -1,24 +1,82 @@
 MODULE: Crypto
-PURPOSE: Cryptographic hash algorithms including MD5, SHA-1, SHA-256, SHA-3, Keccak, and Double-SHA-256.
+PURPOSE: Hash functions: CRC32, MD5, SHA1, SHA256, SHA3, Keccak and HMAC. Results are lower-case hex strings.
 
-Import examples:
+Import:
     import Crypto
-    import SHA256, MD5 from Crypto
+    import * from Crypto
 
-────────────────────────────────────────────────────────────────────────────
-NAME
-    MD5, SHA1, SHA256, SHA3, Keccak, DoubleSHA256 - Crypto module
+----------------------------------------------------------------------------
+FUNCTION: Crypto.CRC32(data: any) -> str
+    CRC32 checksum (8 hex digits). A str is hashed as its bytes; a number or bool as its text; a list, tuple or vector as the hashes of its elements in order; a dict or set independent of order; a file object by its content.
 
-SYNOPSIS
-    string() MD5(data: string())
-    string() SHA1(data: string())
-    string() SHA256(data: string())
-    string() SHA3(data: string())
-    string() Keccak(data: string())
-    string() DoubleSHA256(data: string())
+----------------------------------------------------------------------------
+FUNCTION: Crypto.MD5(data: any) -> str
+    MD5 digest (32 hex digits). Not safe against collisions. A str is hashed as its bytes; a number or bool as its text; a list, tuple or vector as the hashes of its elements in order; a dict or set independent of order; a file object by its content.
 
-DESCRIPTION
-    Computes cryptographic hash digests of input string data.
+----------------------------------------------------------------------------
+FUNCTION: Crypto.SHA1(data: any) -> str
+    SHA-1 digest (40 hex digits). Not safe against collisions. A str is hashed as its bytes; a number or bool as its text; a list, tuple or vector as the hashes of its elements in order; a dict or set independent of order; a file object by its content.
 
-RETURN VALUE
-    Hexadecimal string representation of the computed hash digest.
+----------------------------------------------------------------------------
+FUNCTION: Crypto.SHA256(data: any) -> str
+    SHA-256 digest (64 hex digits). A str is hashed as its bytes; a number or bool as its text; a list, tuple or vector as the hashes of its elements in order; a dict or set independent of order; a file object by its content.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.DoubleSHA256(data: any) -> str
+    SHA-256 of the hex text of the SHA-256 digest.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.SHA3(data: any, bits?: int) -> str
+    SHA-3 digest. bits is 224, 256 (default), 384 or 512.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.Keccak(data: any, bits?: int) -> str
+    Keccak digest (the padding used before SHA-3 was final, as in Ethereum). bits is 224, 256 (default), 384 or 512.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.HmacMD5(data: str, key: str) -> str
+    HMAC of data with key, using MD5.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.HmacSHA1(data: str, key: str) -> str
+    HMAC of data with key, using SHA-1.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.HmacSHA256(data: str, key: str) -> str
+    HMAC of data with key, using SHA-256.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.HashFile(algorithm: str, path: str, bits?: int) -> str
+    Digest of a file's content, read in blocks. algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits applies to sha3 and keccak.
+
+----------------------------------------------------------------------------
+CLASS: Crypto.Hasher
+    A hash computed piece by piece, for data that does not fit in one string. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: Crypto.Hasher(algorithm: str, bits?: int) -> Hasher
+    algorithm is "crc32", "md5", "sha1", "sha256", "sha3" or "keccak"; bits (224, 256, 384, 512) applies to sha3 and keccak.
+
+
+METHOD: Hasher.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Hasher.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Hasher.add(data: str) -> None
+    Feed more data.
+
+
+METHOD: Hasher.addBytes(data: list[int]) -> None
+    Feed bytes given as ints from 0 to 255.
+
+
+METHOD: Hasher.hex() -> str
+    The digest of everything fed so far.
+
+
+METHOD: Hasher.reset() -> None
+    Start again with no data.
