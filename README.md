@@ -16,7 +16,7 @@ This will automatically clone the repository, build the shared library (`liby-cr
 
 ```ymm
 import Crypto
-from Crypto import *
+import * from Crypto
 
 define function main(): {
     digest = Crypto.SHA256("hello world")

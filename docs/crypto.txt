@@ -3,7 +3,7 @@ PURPOSE: Cryptographic hash algorithms including MD5, SHA-1, SHA-256, SHA-3, Kec
 
 Import examples:
     import Crypto
-    from Crypto import SHA256, MD5
+    import SHA256, MD5 from Crypto
 
 ────────────────────────────────────────────────────────────────────────────
 NAME
