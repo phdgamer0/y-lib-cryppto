@@ -177,7 +177,13 @@ void registerX509(Module &m, Class *kp) {
 	C.method("notAfter", {}, "str", "End of validity, UTC.", [](Args &a) { return Value::String(timeText(X509_get0_notAfter(a.handle<X509>()))); });
 	C.method("validNow", {}, "bool", "True when the present time is inside the validity period.", [](Args &a) {
 		X509 *x = a.handle<X509>();
-		return Value::Bool(X509_cmp_timeframe(nullptr, X509_get0_notBefore(x), X509_get0_notAfter(x)) == 0);
+		auto secs = [](const ASN1_TIME *t) { // the comparison functions of OpenSSL are deprecated since 4.0
+			struct tm tm {};
+			ASN1_TIME_to_tm(t, &tm);
+			return timegm(&tm);
+		};
+		time_t now = time(nullptr);
+		return Value::Bool(secs(X509_get0_notBefore(x)) <= now && now <= secs(X509_get0_notAfter(x)));
 	});
 	C.method("isCa", {}, "bool", "True when the certificate may sign other certificates.", [](Args &a) { return Value::Bool(X509_check_ca(a.handle<X509>()) > 0); });
 	C.method("altNames", {}, "list[str]", "The host names and IP addresses the certificate is valid for.", [](Args &a) {
