@@ -6,7 +6,6 @@
 #include "hash-library/hmac.h"
 #include <fstream>
 using namespace ymmlib;
-void registerOpenssl(Module &m); // openssl.cpp
 
 // hash-library picks the digest size in the constructor; computeHash<> default-constructs, so each size gets a type
 #define SIZED(Name, Base, Bits) \
@@ -23,7 +22,7 @@ static int bitsArg(Args &a, size_t i, const char *fn) {
 	return (int)b;
 }
 
-#include "hasher.hpp"
+#include "shared.hpp"
 template <class H> static Hasher *hasherOf() {
 	auto h = std::make_shared<H>();
 	return new Hasher{[h](const std::string &s) { h->add(s.data(), s.size()); }, [h]() { return h->getHash(); }, [h]() { h->reset(); }};
@@ -83,6 +82,6 @@ extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std:
 	H.method("addBytes", {{"data", "list[int]"}}, "None", "Feed bytes given as ints from 0 to 255.", [](Args &a) { a.handle<Hasher>()->add(bytesOf(a.v(0), "Crypto.Hasher.addBytes", a.line, a.col)); return Value::None(); });
 	H.method("hex", {}, "str", "The digest of everything fed so far.", [](Args &a) { return Value::String(a.handle<Hasher>()->hex()); });
 	H.method("reset", {}, "None", "Start again with no data.", [](Args &a) { a.handle<Hasher>()->reset(); return Value::None(); });
-	registerOpenssl(m);
+	registerX509(m, registerOpenssl(m));
 	m.finish();
 }

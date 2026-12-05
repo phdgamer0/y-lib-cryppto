@@ -146,6 +146,22 @@ FUNCTION: Crypto.LoadPublicKey(pem: str) -> Key
     A public key from PEM text (as written by publicPem).
 
 ----------------------------------------------------------------------------
+FUNCTION: Crypto.CreateCertificate(subject: dict, publicKey: Key, signingKey: Key, days: int, issuer?: Certificate, altNames?: list[str], ca?: bool) -> Certificate
+    A new certificate for publicKey. subject is a dict of name parts such as {"CN": "example.org", "O": "Example"}. Without issuer it is self-signed (signingKey is then the same key pair). With issuer, signingKey is the issuer's private key. altNames are the host names and IP addresses a TLS client checks ("example.org", "127.0.0.1"). ca true makes a certificate that may sign others.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.LoadCertificate(pem: str) -> Certificate
+    A certificate from PEM text.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.VerifyChain(certificate: Certificate, roots: list[Certificate], intermediates?: list[Certificate]) -> bool
+    True when the certificate leads to one of the trusted roots (through the intermediates), every signature is right and every certificate is inside its validity period.
+
+----------------------------------------------------------------------------
+FUNCTION: Crypto.ChainError(certificate: Certificate, roots: list[Certificate], intermediates?: list[Certificate]) -> str
+    Why VerifyChain says no, or "" when the chain is valid.
+
+----------------------------------------------------------------------------
 CLASS: Crypto.Hasher
     A hash computed piece by piece, for data that does not fit in one string. Owns a resource: released by close(), by `delete`, or when the last reference dies.
 
@@ -228,3 +244,63 @@ METHOD: Key.decrypt(data: str | list[int]) -> list[int]
 
 METHOD: Key.derive(peer: Key) -> list[int]
     The secret shared by this private key and the other side's public key (ec, x25519, x448). Both sides get the same bytes; pass them through Hkdf before use as a cipher key.
+
+----------------------------------------------------------------------------
+CLASS: Crypto.Certificate
+    An X.509 certificate: a public key with a name, a validity period and the signature of an issuer. Made by CreateCertificate or LoadCertificate. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+METHOD: Certificate.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Certificate.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Certificate.pem() -> str
+    The certificate as PEM text. Public: safe to give away.
+
+
+METHOD: Certificate.subject() -> dict
+    The name the certificate is for, as a dict such as {"CN": "example.org"}.
+
+
+METHOD: Certificate.issuer() -> dict
+    The name of who signed it.
+
+
+METHOD: Certificate.serial() -> str
+    The serial number in hex.
+
+
+METHOD: Certificate.notBefore() -> str
+    Start of validity, UTC, as 2026-01-31T12:00:00Z.
+
+
+METHOD: Certificate.notAfter() -> str
+    End of validity, UTC.
+
+
+METHOD: Certificate.validNow() -> bool
+    True when the present time is inside the validity period.
+
+
+METHOD: Certificate.isCa() -> bool
+    True when the certificate may sign other certificates.
+
+
+METHOD: Certificate.altNames() -> list[str]
+    The host names and IP addresses the certificate is valid for.
+
+
+METHOD: Certificate.fingerprint(digest?: str) -> str
+    Hex digest of the whole certificate (default sha256), to compare two certificates by eye.
+
+
+METHOD: Certificate.publicKey() -> Key
+    The public key inside the certificate.
+
+
+METHOD: Certificate.signedBy(issuer: Certificate | Key) -> bool
+    True when the signature on this certificate was made by the given issuer certificate's key, or by the given key.

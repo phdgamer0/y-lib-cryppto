@@ -6,7 +6,7 @@ find_package(OpenSSL 3 REQUIRED)
 # y-- source tree to compile against; yenv passes its installed toolchain
 set(YLANG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../y---lang" CACHE PATH "y-- source directory")
 set(YLIB_KIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../y-lib-kit" CACHE PATH "folder of ymmlib.hpp")
-add_library(y-crypto SHARED module.cpp openssl.cpp hash-library/md5.cpp hash-library/sha1.cpp hash-library/sha256.cpp hash-library/sha3.cpp hash-library/keccak.cpp hash-library/crc32.cpp)
+add_library(y-crypto SHARED module.cpp openssl.cpp x509.cpp hash-library/md5.cpp hash-library/sha1.cpp hash-library/sha256.cpp hash-library/sha3.cpp hash-library/keccak.cpp hash-library/crc32.cpp)
 # symbols come from the ymm process at load time
 if(APPLE)
     target_link_options(y-crypto PRIVATE -undefined dynamic_lookup)

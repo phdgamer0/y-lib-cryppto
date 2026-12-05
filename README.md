@@ -9,10 +9,13 @@ Cryptography for y--, on OpenSSL (version 3 or later) and the bundled hash-libra
 - **Ciphers:** `Encrypt` / `Decrypt` with any OpenSSL cipher: AES-GCM and ChaCha20-Poly1305 (authenticated), AES-CBC, AES-CTR.
 - **Key pairs:** `GenerateKeyPair` for RSA, elliptic curves, Ed25519, Ed448, X25519, X448; PEM export and import
   (optionally password-protected); `sign`, `verify`, RSA `encrypt` / `decrypt`, and `derive` for key agreement.
+- **Certificates (X.509):** `CreateCertificate` (self-signed, or signed by an issuer; host names and IP addresses;
+  certificate authorities), `LoadCertificate`, `VerifyChain` / `ChainError`, and reading every part of a certificate.
 - **Encodings:** hex, Base64, text and bytes, and `ConstantTimeEqual`.
 
 Bytes are a list of ints from 0 to 255. Where a function asks for data, a str is taken as its bytes.
-Not included: X.509 certificates and TLS (TLS belongs to the Http library).
+Not included: TLS connections (they belong to the Http library, which takes the PEM text made here) and
+certificate signing requests.
 
 ## Installation
 

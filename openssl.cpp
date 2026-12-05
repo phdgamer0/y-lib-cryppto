@@ -12,12 +12,12 @@
 #include <openssl/rsa.h>
 #include <algorithm>
 #include <cstring>
-#include "hasher.hpp"
+#include "shared.hpp"
 using namespace ymmlib;
 
 static const char *DATA = "str | list[int]";
 
-[[noreturn]] static void fail(Args &a, const std::string &fn, const std::string &what) {
+[[noreturn]] void fail(Args &a, const std::string &fn, const std::string &what) {
 	char buf[256] = "";
 	if (unsigned long e = ERR_get_error())
 		ERR_error_string_n(e, buf, sizeof buf);
@@ -25,11 +25,11 @@ static const char *DATA = "str | list[int]";
 	throw ValueError(fn + ": " + what + (buf[0] ? std::string(" (") + buf + ")" : ""), a.line, a.col);
 }
 // text or bytes: a str is taken as its bytes
-static std::string dataArg(Args &a, size_t i, const std::string &fn) {
+std::string dataArg(Args &a, size_t i, const std::string &fn) {
 	return a.v(i).type == ValueType::STRING ? a.s(i) : bytesOf(a.v(i), fn, a.line, a.col);
 }
 static const unsigned char *u(const std::string &s) { return reinterpret_cast<const unsigned char *>(s.data()); }
-static std::string hexOf(const std::string &b) {
+std::string hexOf(const std::string &b) {
 	std::string o;
 	for (unsigned char ch : b) {
 		o += "0123456789abcdef"[ch >> 4];
@@ -37,7 +37,7 @@ static std::string hexOf(const std::string &b) {
 	}
 	return o;
 }
-static const EVP_MD *mdArg(Args &a, size_t i, const std::string &fn, const char *def = "sha256") {
+const EVP_MD *mdArg(Args &a, size_t i, const std::string &fn, const char *def) {
 	std::string name = a.has(i) ? a.s(i) : def;
 	const EVP_MD *md = EVP_get_digestbyname(name.c_str());
 	if (!md) { // a provider name such as "sha2-512": fetched once and kept for the life of the library
@@ -83,10 +83,6 @@ Hasher *opensslHasher(const std::string &name) {
 		[ctx, md]() { EVP_DigestInit_ex(ctx.get(), md, nullptr); }};
 }
 
-struct Key {
-	EVP_PKEY *pkey;
-	bool priv;
-};
 static std::string pemOf(Args &a, const std::string &fn, const std::function<int(BIO *)> &write) {
 	BIO *bio = BIO_new(BIO_s_mem());
 	if (!write(bio)) {
@@ -176,7 +172,7 @@ static Value sortedNames(std::vector<Value> names) {
 	return Value::List(names);
 }
 
-void registerOpenssl(Module &m) {
+Class *registerOpenssl(Module &m) {
 	m.fn("Digests", {}, "list[str]", "Names of every digest OpenSSL offers here, for Digest, Hmac, Hasher and the key functions.", [](Args &) {
 		std::vector<Value> names;
 		EVP_MD_do_all_provided(nullptr, [](EVP_MD *md, void *arg) { EVP_MD_names_do_all(md, collect, arg); }, &names);
@@ -447,4 +443,5 @@ void registerOpenssl(Module &m) {
 			fail(a, "Crypto.Key.derive", "these two keys cannot agree on a secret (both must be ec on one curve, or both x25519, or both x448)");
 		return bytesValue(out);
 	});
+	return kp;
 }

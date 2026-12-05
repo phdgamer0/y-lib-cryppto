@@ -1,0 +1,18 @@
+Test Root y-- tests Test Root true true
+localhost Test Root false true ["localhost", "127.0.0.1", "::1"]
+true false 64 40
+true 20 true
+true true false false true
+ed25519 false true
+true true false unable to get local issuer certificate
+false true
+true false unable to get local issuer certificate
+true true true true
+true
+Crypto.CreateCertificate: subject is empty; give at least {"CN": "name"}
+Crypto.CreateCertificate: subject must be a dict from str to str
+true
+Crypto.CreateCertificate: days must be from 1 to 36500, got 0
+Crypto.CreateCertificate: signingKey must hold a private key
+true
+Crypto.Certificate.signedBy: argument 1 'issuer' must be Certificate | Key, got int

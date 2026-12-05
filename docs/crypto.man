@@ -143,6 +143,22 @@ A key pair from PEM text (as written by privatePem). password is needed when the
 .B Crypto.LoadPublicKey(pem: str) \-> Key
 .PP
 A public key from PEM text (as written by publicPem).
+.SH FUNCTION
+.B Crypto.CreateCertificate(subject: dict, publicKey: Key, signingKey: Key, days: int, issuer?: Certificate, altNames?: list[str], ca?: bool) \-> Certificate
+.PP
+A new certificate for publicKey. subject is a dict of name parts such as {"CN": "example.org", "O": "Example"}. Without issuer it is self\-signed (signingKey is then the same key pair). With issuer, signingKey is the issuer's private key. altNames are the host names and IP addresses a TLS client checks ("example.org", "127.0.0.1"). ca true makes a certificate that may sign others.
+.SH FUNCTION
+.B Crypto.LoadCertificate(pem: str) \-> Certificate
+.PP
+A certificate from PEM text.
+.SH FUNCTION
+.B Crypto.VerifyChain(certificate: Certificate, roots: list[Certificate], intermediates?: list[Certificate]) \-> bool
+.PP
+True when the certificate leads to one of the trusted roots (through the intermediates), every signature is right and every certificate is inside its validity period.
+.SH FUNCTION
+.B Crypto.ChainError(certificate: Certificate, roots: list[Certificate], intermediates?: list[Certificate]) \-> str
+.PP
+Why VerifyChain says no, or "" when the chain is valid.
 .SH CLASS
 .B Crypto.Hasher
 .PP
@@ -227,3 +243,63 @@ Decrypt what encrypt made, with the rsa private key.
 .B Key.derive(peer: Key) \-> list[int]
 .PP
 The secret shared by this private key and the other side's public key (ec, x25519, x448). Both sides get the same bytes; pass them through Hkdf before use as a cipher key.
+.SH CLASS
+.B Crypto.Certificate
+.PP
+An X.509 certificate: a public key with a name, a validity period and the signature of an issuer. Made by CreateCertificate or LoadCertificate. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+.SH METHOD
+.B Certificate.close() \-> None
+.PP
+Release the resource now. Safe to call twice.
+.SH METHOD
+.B Certificate.closed() \-> bool
+.PP
+True once the resource was released.
+.SH METHOD
+.B Certificate.pem() \-> str
+.PP
+The certificate as PEM text. Public: safe to give away.
+.SH METHOD
+.B Certificate.subject() \-> dict
+.PP
+The name the certificate is for, as a dict such as {"CN": "example.org"}.
+.SH METHOD
+.B Certificate.issuer() \-> dict
+.PP
+The name of who signed it.
+.SH METHOD
+.B Certificate.serial() \-> str
+.PP
+The serial number in hex.
+.SH METHOD
+.B Certificate.notBefore() \-> str
+.PP
+Start of validity, UTC, as 2026\-01\-31T12:00:00Z.
+.SH METHOD
+.B Certificate.notAfter() \-> str
+.PP
+End of validity, UTC.
+.SH METHOD
+.B Certificate.validNow() \-> bool
+.PP
+True when the present time is inside the validity period.
+.SH METHOD
+.B Certificate.isCa() \-> bool
+.PP
+True when the certificate may sign other certificates.
+.SH METHOD
+.B Certificate.altNames() \-> list[str]
+.PP
+The host names and IP addresses the certificate is valid for.
+.SH METHOD
+.B Certificate.fingerprint(digest?: str) \-> str
+.PP
+Hex digest of the whole certificate (default sha256), to compare two certificates by eye.
+.SH METHOD
+.B Certificate.publicKey() \-> Key
+.PP
+The public key inside the certificate.
+.SH METHOD
+.B Certificate.signedBy(issuer: Certificate | Key) \-> bool
+.PP
+True when the signature on this certificate was made by the given issuer certificate's key, or by the given key.
