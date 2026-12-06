@@ -1,0 +1,75 @@
+import Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function main(): {
+    let A = Crypto.HashAlgorithm
+    let hex = Crypto.to_hex
+    ~ encodings
+    check("Base64", Crypto.to_base64("hello"), "aGVsbG8=")
+    check("Base64 back", Crypto.text_of(Crypto.from_base64("aGVsbG8=")), "hello")
+    check("Base64 no padding", Crypto.from_base64("aGVsbG8"), Crypto.bytes_of("hello"))
+    check("Base64 three bytes", Crypto.from_base64("AAEC"), [0, 1, 2])
+    check("Base64 url safe", Crypto.to_base64([251, 255, 254], true), "-__-")
+    check("Base64 standard", Crypto.to_base64([251, 255, 254]), "+//+")
+    check("Base64 url back", Crypto.from_base64("-__-", true), [251, 255, 254])
+    check("Hex", Crypto.to_hex([0, 15, 255]), "000fff")
+    check("Hex back", Crypto.from_hex("000FFF"), [0, 15, 255])
+    check("bytes_of", Crypto.bytes_of("hi"), [104, 105])
+    check("to_hex of text", Crypto.to_hex("hi"), "6869")
+
+    ~ key derivation: published vectors
+    check("pbkdf2 c=1", hex(Crypto.pbkdf2("password", "salt", 1, 32)), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
+    check("pbkdf2 c=2", hex(Crypto.pbkdf2("password", "salt", 2, 32)), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
+    check("pbkdf2 sha1 RFC 6070", hex(Crypto.pbkdf2("password", "salt", 2, 20, A.SHA1)), "ea6c014dc72d6f8ccd1ed92ace1d41f0d8de8957")
+    check("scrypt RFC 7914", hex(Crypto.scrypt("password", "NaCl", 1024, 8, 16, 64)), "fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640")
+    let ikm = Crypto.from_hex("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b")
+    let salt = Crypto.from_hex("000102030405060708090a0b0c")
+    let info = Crypto.from_hex("f0f1f2f3f4f5f6f7f8f9")
+    check("hkdf RFC 5869 case 1", hex(Crypto.hkdf(ikm, salt, info, 42)), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
+    let prk = Crypto.hkdf(ikm, salt, "", 32, A.SHA256, Crypto.HkdfMode.EXTRACT_ONLY)
+    check("hkdf extract", hex(prk), "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5")
+    check("hkdf expand", hex(Crypto.hkdf(prk, "", info, 42, A.SHA256, Crypto.HkdfMode.EXPAND_ONLY)), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
+    ~ the openssl command line is the reference for these
+    check("argon2id", hex(Crypto.argon2("password", "somesaltsalt", 32, Crypto.Argon2Variant.ID, 3, 64, 2)), "8bd61803153f5abbfe15583056b2c22b12388dd9906801d9a885226ab092dc8a")
+    check("argon2i", hex(Crypto.argon2("password", "somesaltsalt", 32, Crypto.Argon2Variant.I, 2, 32, 1)), "6571ef213499939561c1edf039fe680ffcd18f8db02bfae7476cdd4a85fd0169")
+    check("argon2d", hex(Crypto.argon2("password", "somesaltsalt", 32, Crypto.Argon2Variant.D, 2, 32, 1)), "20db57cdc5ae4f08c0e6929b673faf0e3c78d03bcd42ff919e0716a2b2fe48b4")
+    check("argon2 default size", length(Crypto.argon2("pw", "saltsalt", 16, None, 1, 8, 1)), 16)
+    check("x963kdf", hex(Crypto.x963kdf("secret", "info", 24)), "f312a5bfd0bd31fe0dbc3294c9d76622484c74525422f51e")
+    check("sskdf", hex(Crypto.sskdf("secret", "info", 24)), "62e87148adacc7f0564ccb13565eaf70d876e48df0713876")
+
+    ~ random
+    println(length(Crypto.random_bytes(20)), length(Crypto.random_hex(8)), Crypto.random_bytes(16) === Crypto.random_bytes(16), Crypto.random_int(5, 5), length(Crypto.generate_key()), length(Crypto.generate_key(16)))
+    let r = Crypto.random_int(-3, 3)
+    println(r >= -3 and r <= 3, Crypto.version().startswith("OpenSSL"))
+    println(Crypto.constant_time_equal("tag", "tag"), Crypto.constant_time_equal("tag", "tab"), Crypto.constant_time_equal([1, 2], [1, 2, 3]), Crypto.constant_time_equal("ab", [97, 98]))
+
+    ~ errors
+    try: { Crypto.from_hex("abc") } catch Error as e do: { println(e.message) }
+    try: { Crypto.from_hex("zz") } catch Error as e do: { println(e.message) }
+    try: { Crypto.from_base64("a") } catch Error as e do: { println(e.message) }
+    try: { Crypto.from_base64("ab=c") } catch Error as e do: { println(e.message) }
+    try: { Crypto.from_base64("a$bc") } catch Error as e do: { println(e.message) }
+    try: { Crypto.to_hex(5) } catch Error as e do: { println(e.message) }
+    try: { Crypto.text_of("abc") } catch Error as e do: { println(e.message) }
+    try: { Crypto.text_of([1, 2, 999]) } catch Error as e do: { println(e.message) }
+    try: { Crypto.random_bytes(-1) } catch Error as e do: { println(e.message) }
+    try: { Crypto.random_bytes() } catch Error as e do: { println(e.message) }
+    try: { Crypto.random_int(2, 1) } catch Error as e do: { println(e.message) }
+    try: { Crypto.pbkdf2("p", "s", 0, 32) } catch Error as e do: { println(e.message) }
+    try: { Crypto.pbkdf2("p", "s", 1, 32, A.CRC32) } catch Error as e do: { println(e.message) }
+    try: { Crypto.pbkdf2("p", "s", 1, 32, "sha256") } catch Error as e do: { println(e.message) }
+    try: { Crypto.pbkdf2(None, "s", 1, 32) } catch Error as e do: { println(e.message) }
+    try: { Crypto.scrypt("p", "s", 3, 8, 1, 16) } catch Error as e do: { println(e.message) }
+    try: { Crypto.argon2("p", "short", 16) } catch Error as e do: { println(e.message) }
+    try: { Crypto.hkdf("k", "s", "i", 0) } catch Error as e do: { println(e.message) }
+    try: { Crypto.hkdf("k", "s", "i", 100000) } catch Error as e do: { println(e.message) }
+    try: { Crypto.hkdf("k", "s", "i", 9000) } catch Error as e do: { println(e.message.startswith("Crypto.hkdf: derivation failed")) }
+}

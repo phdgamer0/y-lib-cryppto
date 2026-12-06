@@ -1,0 +1,70 @@
+ok   md5
+ok   sha1
+ok   sha224
+ok   sha256
+ok   sha384
+ok   sha512
+ok   sha512_256
+ok   sha3_224
+ok   sha3_256
+ok   sha3_512
+ok   shake128
+ok   shake128 length 8
+ok   shake256
+ok   blake2b512
+ok   blake2s256
+ok   ripemd160
+ok   sm3
+ok   keccak_256
+ok   keccak_256 empty
+ok   keccak_512 length
+ok   crc32
+ok   sha256 of bytes
+ok   digest
+ok   hex_digest
+ok   digest shake
+ok   digest bytes type
+ok   hash_file
+ok   hash_file sha3
+ok   hash_file crc32
+ok   Hash partial
+ok   Hash update + bytes
+ok   copy keeps the prefix
+ok   digest bytes
+ok   Hash reset and chain
+32 64 true 136 7
+ok   Hash keccak
+ok   Hash keccak copy
+4 136
+ok   hex_hmac md5
+ok   hex_hmac sha1
+ok   hex_hmac sha256
+ok   hmac bytes
+ok   hmac RFC 4231 case 2
+ok   hmac empty key
+ok   Hmac object
+ok   Hmac goes on
+ok   Hmac reset
+32 32 64
+ok   Cmac RFC 4493
+ok   Poly1305 RFC 8439
+32 true
+10
+true
+Crypto.Hash: length applies only to SHAKE128 and SHAKE256
+Crypto.Hash: length applies only to SHAKE128 and SHAKE256
+Crypto.Hash: length must be from 1 to 16777216, got 0
+Crypto.Hash: argument 1 'algorithm' must be HashAlgorithm, got str
+Crypto.Hash: argument 1 'algorithm' must be HashAlgorithm, got int
+Crypto.sha256: argument 1 'data' must be str | list[int], got int
+Crypto.sha256: every element must be an int from 0 to 255
+Crypto.sha256 takes 1 argument(s), got 0
+Crypto.hash_file: cannot open 'no_such_file.bin'
+Crypto.hmac: CRC32 is not an OpenSSL digest, it cannot be used here
+Crypto.Hmac: KECCAK_256 is not an OpenSSL digest, it cannot be used here
+Crypto.Cmac: the key must have 16, 24 or 32 bytes, got 3
+Crypto.Cmac: a stream cipher has no CMAC; use AES, ARIA, CAMELLIA, SM4 or DES_EDE3
+true
+Hash is closed
+true
+Crypto.Hash.update: every element must be an int from 0 to 255

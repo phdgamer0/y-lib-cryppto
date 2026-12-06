@@ -1,18 +1,35 @@
-Test Root y-- tests Test Root true true
+Test Root y-- tests Test Root true true 3
 localhost Test Root false true ["localhost", "127.0.0.1", "::1"]
-true false 64 40
+true false 64 40 ecdsa-with-SHA256 ecdsa-with-SHA256
 true 20 true
 true true false false true
-ed25519 false true
+true false true
+true true true false false
 true true false unable to get local issuer certificate
 false true
-true false unable to get local issuer certificate
+true false unable to get local issuer certificate ecdsa-with-SHA384 true
 true true true true
+true true true
+shop.example ["shop.example", "10.1.2.3"] true true true true
+Shop true ["shop.example", "10.1.2.3"]
+shop.example Test Root ["shop.example", "10.1.2.3"] true true false true
+true true shop.example
 true
-Crypto.CreateCertificate: subject is empty; give at least {"CN": "name"}
-Crypto.CreateCertificate: subject must be a dict from str to str
 true
-Crypto.CreateCertificate: days must be from 1 to 36500, got 0
-Crypto.CreateCertificate: signingKey must hold a private key
 true
-Crypto.Certificate.signedBy: argument 1 'issuer' must be Certificate | Key, got int
+Crypto.Certificate.create: subject is empty; give at least {"CN": "name"}
+Crypto.Certificate.create: subject must be a dict from str to str
+true
+Crypto.Certificate.create: days must be from 1 to 36500, got 0
+Crypto.Certificate.create: signing_key must hold a private key
+true
+Crypto.Certificate.create: bad alternative name 'a,b'
+Crypto.Certificate.create: CRC32 is not an OpenSSL digest, it cannot be used here
+Crypto.CertificateRequest.create: key must hold a private key
+Crypto.CertificateRequest.create: subject is empty; give at least {"CN": "name"}
+Crypto.Certificate.signed_by: argument 1 'issuer' must be Certificate | Key, got int
+Crypto.Certificate.verify_chain: argument 1 'roots' must be list[Certificate], got Certificate
+Crypto.Certificate.verify_chain: argument 1 'roots' must be list[Certificate], got list
+Crypto.Certificate.matches_host: argument 1 'host' must be str, got int
+Certificate is closed
+Certificate is closed

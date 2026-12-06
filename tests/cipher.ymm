@@ -1,0 +1,152 @@
+import Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function zeros(n): {
+    let out = []
+    for _i in range(n) do: {
+        out.append(0)
+    }
+    return out
+}
+
+define function errors(): {
+    let C = Crypto.CipherAlgorithm
+    let M = Crypto.CipherMode
+    let key = Crypto.generate_key()
+    let nonce = Crypto.random_bytes(12)
+    let box = Crypto.encrypt(C.AES, M.GCM, key, nonce, "attack at dawn", "header")
+    try: { Crypto.decrypt(C.AES, M.GCM, key, nonce, box, "other header") } catch Error as e do: { println(e.message) }
+    box[0] = (box[0] + 1) % 256
+    try: { Crypto.decrypt(C.AES, M.GCM, key, nonce, box, "header") } catch Error as e do: { println(e.message) }
+    try: { Crypto.decrypt(C.AES, M.GCM, key, nonce, [1, 2, 3]) } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.GCM, [1, 2, 3], nonce, "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.CBC, key, [1], "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.CBC, key, nonce, "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.GCM, key, [], "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.GCM, key, zeros(1000), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.CBC, key, zeros(16), "x", "extra") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.STREAM, key, zeros(16), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.CAMELLIA, M.GCM, key, nonce, "x") } catch Error as e do: { println(e.message.startswith("Crypto.encrypt: this cipher and mode do not go together")) }
+    try: { Crypto.encrypt(C.SM4, M.CBC, key, zeros(16), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.CHACHA20_POLY1305, M.STREAM, [1], nonce, "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.XTS, zeros(24), zeros(16), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt("aes", M.CBC, key, zeros(16), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, 99, key, zeros(16), "x") } catch Error as e do: { println(e.message) }
+    try: { Crypto.encrypt(C.AES, M.CBC, key, zeros(16), "x", None, 7) } catch Error as e do: { println(e.message) }
+    try: { Crypto.decrypt(C.AES, M.CBC, key, zeros(16), zeros(16)) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Cipher(C.AES, M.CCM, Crypto.CipherDirection.ENCRYPT, key, zeros(12)) } catch Error as e do: { println(e.message) }
+    let enc = Crypto.Cipher(C.AES, M.GCM, Crypto.CipherDirection.ENCRYPT, key, nonce)
+    try: { enc.set_tag(zeros(16)) } catch Error as e do: { println(e.message) }
+    try: { enc.tag() } catch Error as e do: { println(e.message) }
+    enc.finish()
+    try: { enc.update("x") } catch Error as e do: { println(e.message) }
+    try: { enc.finish() } catch Error as e do: { println(e.message) }
+    let dec = Crypto.Cipher(C.AES, M.GCM, Crypto.CipherDirection.DECRYPT, key, nonce)
+    try: { dec.finish() } catch Error as e do: { println(e.message) }
+    try: { dec.set_tag([1, 2]) } catch Error as e do: { println(e.message) }
+    dec.set_tag(zeros(16))
+    try: { dec.finish() } catch Error as e do: { println(e.message) }
+    let cbc = Crypto.Cipher(C.AES, M.CBC, Crypto.CipherDirection.ENCRYPT, key, zeros(16))
+    try: { cbc.update_aad("x") } catch Error as e do: { println(e.message) }
+    cbc.close()
+    try: { cbc.update("x") } catch Error as e do: { println(e.message) }
+}
+
+define function main(): {
+    let C = Crypto.CipherAlgorithm
+    let M = Crypto.CipherMode
+    let ENC = Crypto.CipherDirection.ENCRYPT
+    let DEC = Crypto.CipherDirection.DECRYPT
+    let hex = Crypto.to_hex
+    let key128 = Crypto.from_hex("2b7e151628aed2a6abf7158809cf4f3c")
+    let iv = Crypto.from_hex("000102030405060708090a0b0c0d0e0f")
+    let block1 = Crypto.from_hex("6bc1bee22e409f96e93d7e117393172a")
+
+    ~ NIST SP 800-38A
+    check("AES-128-ECB", hex(Crypto.encrypt(C.AES, M.ECB, key128, None, block1, None, Crypto.CipherPadding.NONE)), "3ad77bb40d7a3660a89ecaf32466ef97")
+    check("AES-128-CBC", hex(Crypto.encrypt(C.AES, M.CBC, key128, iv, block1, None, Crypto.CipherPadding.NONE)), "7649abac8119b246cee98e9b12e9197d")
+    check("AES-128-CBC padded", length(Crypto.encrypt(C.AES, M.CBC, key128, iv, block1)), 32)
+    check("AES-128-CTR", hex(Crypto.encrypt(C.AES, M.CTR, key128, Crypto.from_hex("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"), block1)), "874d6191b620e3261bef6864990db6ce")
+    check("AES-128-CTR back", Crypto.decrypt(C.AES, M.CTR, key128, Crypto.from_hex("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"), Crypto.from_hex("874d6191b620e3261bef6864990db6ce")), block1)
+    ~ OpenSSL command line as the reference for the other modes
+    let key32 = Crypto.from_hex("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
+    let iv2 = Crypto.from_hex("0f0e0d0c0b0a09080706050403020100")
+    let text32 = "0123456789abcdef0123456789abcdef"
+    check("Camellia-128-CBC", hex(Crypto.encrypt(C.CAMELLIA, M.CBC, Crypto.from_hex("000102030405060708090a0b0c0d0e0f"), iv2, text32)), "30dd79d61692e77df60b807f209c9df48819262e17671a794b0ba4997e8a036f58523dd413383f4506e6e0eb78d3b708")
+    check("ARIA-256-CTR", hex(Crypto.encrypt(C.ARIA, M.CTR, key32, iv2, text32)), "dcbee0e1c67ec168e61f1295df35f3397ea364dd4fabc147b1ab92f87345da3b")
+    check("SM4-ECB", hex(Crypto.encrypt(C.SM4, M.ECB, Crypto.from_hex("0123456789abcdeffedcba9876543210"), None, Crypto.from_hex("0123456789abcdeffedcba9876543210"), None, Crypto.CipherPadding.NONE)), "681edf34d206965e86b3e94f536e4246")
+    check("3DES-CBC", hex(Crypto.encrypt(C.DES_EDE3, M.CBC, Crypto.from_hex("0123456789abcdef23456789abcdef01456789abcdef0123"), Crypto.from_hex("0001020304050607"), "hello world 12345")), "f4942aea01367955c9e0a17f8f1a99acff7b16a2146780c3")
+    check("AES-192-CFB8", hex(Crypto.encrypt(C.AES, M.CFB8, Crypto.from_hex("000102030405060708090a0b0c0d0e0f1011121314151617"), iv2, "hello")), "42c2f08ca8")
+    check("AES-128-OFB", hex(Crypto.encrypt(C.AES, M.OFB, Crypto.from_hex("000102030405060708090a0b0c0d0e0f"), iv2, "hello world 1234567")), "48cc95fedb6c2c87767398fc5d9caa5ed1381a")
+
+    ~ AES-GCM test case 4 (McGrew and Viega), with extra data
+    let gk = Crypto.from_hex("feffe9928665731c6d6a8f9467308308")
+    let gp = Crypto.from_hex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39")
+    let ga = Crypto.from_hex("feedfacedeadbeeffeedfacedeadbeefabaddad2")
+    let gn = Crypto.from_hex("cafebabefacedbaddecaf888")
+    let sealed = Crypto.encrypt(C.AES, M.GCM, gk, gn, gp, ga)
+    check("AES-GCM case 4", hex(sealed), "42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e0915bc94fbc3221a5db94fae95ae7121a47")
+    check("AES-GCM case 4 back", Crypto.decrypt(C.AES, M.GCM, gk, gn, sealed, ga), gp)
+    check("AES-256-GCM empty", hex(Crypto.encrypt(C.AES, M.GCM, zeros(32), zeros(12), [])), "530f8afbc74536b9a963b4f1c4cb738b")
+    check("AES-256-GCM one block", hex(Crypto.encrypt(C.AES, M.GCM, zeros(32), zeros(12), zeros(16))), "cea7403d4d606b6e074ec5d3baf39d18d0d1c8a799996bf0265b98b5d48ab919")
+
+    ~ ChaCha20-Poly1305, RFC 8439 section 2.8.2
+    let sun = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it."
+    let ck = Crypto.from_hex("808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f")
+    let cn = Crypto.from_hex("070000004041424344454647")
+    let ca = Crypto.from_hex("50515253c0c1c2c3c4c5c6c7")
+    let cp = Crypto.encrypt(C.CHACHA20_POLY1305, M.STREAM, ck, cn, sun, ca)
+    println(hex(cp).startswith("d31a8d34648e60db7b86afbc53ef7ec2"), hex(cp).endswith("1ae10b594f09e26a7e902ecbd0600691"), length(cp))
+    check("ChaCha20-Poly1305 back", Crypto.text_of(Crypto.decrypt(C.CHACHA20_POLY1305, M.STREAM, ck, cn, cp, ca)), sun)
+    ~ plain ChaCha20, RFC 8439 section 2.4.2: the iv is the block counter (1) and the nonce
+    let c20 = Crypto.encrypt(C.CHACHA20, M.STREAM, Crypto.from_hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"), Crypto.from_hex("01000000000000000000004a00000000"), sun)
+    println(hex(c20).startswith("6e2e359a2568f980"), length(c20))
+
+    ~ CCM and OCB: round trip, and a changed message is refused
+    let nonce13 = Crypto.random_bytes(12)
+    for mode in [M.CCM, M.OCB] do: {
+        let x = Crypto.encrypt(C.AES, mode, key32, nonce13, "sealed in a box", "head")
+        println(length(x), Crypto.text_of(Crypto.decrypt(C.AES, mode, key32, nonce13, x, "head")))
+        x[2] = (x[2] + 1) % 256
+        try: { Crypto.decrypt(C.AES, mode, key32, nonce13, x, "head") } catch Error as e do: { println(e.message) }
+    }
+    ~ XTS needs a double key
+    let xk = Crypto.random_bytes(32)
+    let xt = Crypto.encrypt(C.AES, M.XTS, xk, Crypto.random_bytes(16), "0123456789abcdef0123")
+    println(length(xt))
+    let sw = Crypto.encrypt(C.AES, M.CBC, key32, iv2, "x", None, Crypto.CipherPadding.PKCS7)
+    println(length(sw))
+
+    ~ the streaming object gives what the one-shot gives
+    let e = Crypto.Cipher(C.AES, M.GCM, ENC, key32, gn)
+    e.update_aad("meta")
+    let part = e.update("first half ")
+    let rest = e.update("and second half")
+    let fin = e.finish()
+    let tag = e.tag()
+    println(length(tag), e.is_authenticated(), e.key_length(), e.iv_length(), e.block_size())
+    let whole = Crypto.encrypt(C.AES, M.GCM, key32, gn, "first half and second half", "meta")
+    check("stream = one shot", part + rest + fin + tag, whole)
+    let d = Crypto.Cipher(C.AES, M.GCM, DEC, key32, gn)
+    d.update_aad("meta")
+    let pt = d.update(part + rest)
+    d.set_tag(tag)
+    d.finish()
+    check("stream decrypt", Crypto.text_of(pt), "first half and second half")
+    let cb = Crypto.Cipher(C.AES, M.CBC, ENC, key32, iv2)
+    let cb1 = cb.update("0123456789")
+    let cb2 = cb.update("abcdefghij")
+    let cb3 = cb.finish()
+    println(length(cb1), length(cb2), length(cb3), cb.is_authenticated(), cb.block_size())
+    let cd = Crypto.Cipher(C.AES, M.CBC, DEC, key32, iv2)
+    println(Crypto.text_of(cd.update(cb1 + cb2 + cb3) + cd.finish()))
+    errors()
+}

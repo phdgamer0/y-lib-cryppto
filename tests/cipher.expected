@@ -1,0 +1,57 @@
+ok   AES-128-ECB
+ok   AES-128-CBC
+ok   AES-128-CBC padded
+ok   AES-128-CTR
+ok   AES-128-CTR back
+ok   Camellia-128-CBC
+ok   ARIA-256-CTR
+ok   SM4-ECB
+ok   3DES-CBC
+ok   AES-192-CFB8
+ok   AES-128-OFB
+ok   AES-GCM case 4
+ok   AES-GCM case 4 back
+ok   AES-256-GCM empty
+ok   AES-256-GCM one block
+true true 130
+ok   ChaCha20-Poly1305 back
+true 114
+31 sealed in a box
+Crypto.decrypt: the data, the extra data, the nonce or the key is wrong (the tag does not match)
+31 sealed in a box
+Crypto.decrypt: the data, the extra data, the nonce or the key is wrong (the tag does not match)
+20
+16
+16 true 32 12 1
+ok   stream = one shot
+ok   stream decrypt
+0 16 16 false 16
+0123456789abcdefghij
+Crypto.decrypt: the data, the extra data, the nonce or the key is wrong (the tag does not match)
+Crypto.decrypt: the data, the extra data, the nonce or the key is wrong (the tag does not match)
+Crypto.decrypt: the input is shorter than the 16-byte tag
+Crypto.encrypt: the key must have 16, 24 or 32 bytes, got 3
+Crypto.encrypt: this cipher needs an iv of 16 bytes, got 1
+Crypto.encrypt: this cipher needs an iv of 16 bytes, got 12
+Crypto.encrypt: an authenticated cipher needs a nonce (12 bytes is the usual size)
+Crypto.encrypt: this nonce length is not allowed for this cipher (1000 bytes)
+Crypto.encrypt: this cipher is not an authenticated cipher, it takes no extra data
+Crypto.encrypt: the mode STREAM goes only with CHACHA20 and CHACHA20_POLY1305
+true
+Crypto.encrypt: SM4 needs a key of 16 bytes, got 32
+Crypto.encrypt: ChaCha20 needs a key of 32 bytes, got 1
+Crypto.encrypt: the key must have 32 or 64 bytes, got 24
+Crypto.encrypt: argument 1 'algorithm' must be CipherAlgorithm, got str
+Crypto.encrypt: argument 2 'mode' must be CipherMode, got int
+Crypto.encrypt: argument 7 'padding' must be CipherPadding, got int
+Crypto.decrypt: wrong key, iv or padding, or the data is cut off
+Crypto.Cipher: CCM needs the whole message at once: use Crypto.encrypt and Crypto.decrypt
+Crypto.Cipher.set_tag: only a decrypting authenticated cipher takes a tag
+Crypto.Cipher.tag: the tag exists after finish() of an encrypting authenticated cipher
+Crypto.Cipher.update: finish() was called already; make a new Cipher
+Crypto.Cipher.finish: finish() was called already; make a new Cipher
+Crypto.Cipher.finish: call set_tag() with the tag before finish()
+Crypto.Cipher.set_tag: the tag must have 16 bytes, got 2
+Crypto.Cipher.finish: the data, the extra data, the nonce or the key is wrong (the tag does not match)
+Crypto.Cipher.update_aad: this cipher is not an authenticated cipher
+Cipher is closed

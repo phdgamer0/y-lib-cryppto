@@ -1,0 +1,122 @@
+import Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function errors(): {
+    try: { Crypto.Hash(Crypto.HashAlgorithm.CRC32, 4) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Hash(Crypto.HashAlgorithm.SHA256, 4) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Hash(Crypto.HashAlgorithm.SHAKE128, 0) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Hash("sha256") } catch Error as e do: { println(e.message) }
+    try: { Crypto.Hash(99) } catch Error as e do: { println(e.message) }
+    try: { Crypto.sha256(5) } catch Error as e do: { println(e.message) }
+    try: { Crypto.sha256([1, 300]) } catch Error as e do: { println(e.message) }
+    try: { Crypto.sha256() } catch Error as e do: { println(e.message) }
+    try: { Crypto.hash_file(Crypto.HashAlgorithm.MD5, "no_such_file.bin") } catch Error as e do: { println(e.message) }
+    try: { Crypto.hmac(Crypto.HashAlgorithm.CRC32, "k", "d") } catch Error as e do: { println(e.message) }
+    try: { Crypto.Hmac(Crypto.HashAlgorithm.KECCAK_256, "k") } catch Error as e do: { println(e.message) }
+    try: { Crypto.Cmac(Crypto.CipherAlgorithm.AES, [1, 2, 3]) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Cmac(Crypto.CipherAlgorithm.CHACHA20, Crypto.generate_key()) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Poly1305("short") } catch Error as e do: { println(e.message.startswith("Crypto.Poly1305: cannot start the MAC")) }
+    let h = Crypto.Hash(Crypto.HashAlgorithm.MD5)
+    h.close()
+    try: { h.update("x") } catch Error as e do: { println(e.message) }
+    println(h.closed())
+    let h2 = Crypto.Hash(Crypto.HashAlgorithm.MD5)
+    try: { h2.update([1, 300]) } catch Error as e do: { println(e.message) }
+}
+
+define function main(): {
+    let A = Crypto.HashAlgorithm
+    ~ published test vectors for "abc"
+    check("md5", Crypto.md5("abc"), "900150983cd24fb0d6963f7d28e17f72")
+    check("sha1", Crypto.sha1("abc"), "a9993e364706816aba3e25717850c26c9cd0d89d")
+    check("sha224", Crypto.sha224("abc"), "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7")
+    check("sha256", Crypto.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    check("sha384", Crypto.sha384("abc"), "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7")
+    check("sha512", Crypto.sha512("abc"), "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f")
+    check("sha512_256", Crypto.sha512_256("abc"), "53048e2681941ef99b2e29b76b4c7dabe4c2d0c634fc6d46e0e2f13107e7af23")
+    check("sha3_224", Crypto.sha3_224("abc"), "e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf")
+    check("sha3_256", Crypto.sha3_256("abc"), "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532")
+    check("sha3_512", Crypto.sha3_512("abc"), "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0")
+    check("shake128", Crypto.shake128("abc"), "5881092dd818bf5cf8a3ddb793fbcba7")
+    check("shake128 length 8", Crypto.shake128("abc", 8), "5881092dd818bf5c")
+    check("shake256", Crypto.shake256("abc"), "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739")
+    check("blake2b512", Crypto.blake2b512("abc"), "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923")
+    check("blake2s256", Crypto.blake2s256("abc"), "508c5e8c327c14e2e1a72ba34eeb452f37458b209ed63a294d999b4c86675982")
+    check("ripemd160", Crypto.ripemd160("abc"), "8eb208f7e05d987a9b044a8e98c6b087f15a0bfc")
+    check("sm3", Crypto.sm3("abc"), "66c7f0f462eeedd9d1f2d46bdc10e4e24167c4875cf2f7a2297da02b8f4ba8e0")
+    check("keccak_256", Crypto.keccak_256("abc"), "4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45")
+    check("keccak_256 empty", Crypto.keccak_256(""), "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+    check("keccak_512 length", length(Crypto.keccak_512("x")), 128)
+    check("crc32", Crypto.crc32("abc"), "352441c2")
+    check("sha256 of bytes", Crypto.sha256([97, 98, 99]), Crypto.sha256("abc"))
+    check("digest", Crypto.to_hex(Crypto.digest(A.MD5, "abc")), Crypto.md5("abc"))
+    check("hex_digest", Crypto.hex_digest(A.SHA256, "abc"), Crypto.sha256("abc"))
+    check("digest shake", length(Crypto.digest(A.SHAKE256, "abc", 100)), 100)
+    check("digest bytes type", Crypto.digest(A.SHA1, "")[0], 218)
+    check("hash_file", Crypto.hash_file(A.SHA256, "data.txt"), Crypto.sha256("abc"))
+    check("hash_file sha3", Crypto.hash_file(A.SHA3_512, "data.txt"), Crypto.sha3_512("abc"))
+    check("hash_file crc32", Crypto.hash_file(A.CRC32, "data.txt"), "352441c2")
+
+    ~ the object: piece by piece, copy, reset
+    let h = Crypto.Hash(A.SHA256)
+    h.update("a")
+    check("Hash partial", h.hex_digest(), Crypto.sha256("a"))
+    let c = h.copy()
+    h.update([98, 99])
+    check("Hash update + bytes", h.hex_digest(), Crypto.sha256("abc"))
+    check("copy keeps the prefix", c.hex_digest(), Crypto.sha256("a"))
+    check("digest bytes", Crypto.to_hex(h.digest()), Crypto.sha256("abc"))
+    h.reset()
+    h.update("abc").update("")
+    check("Hash reset and chain", h.hex_digest(), Crypto.sha256("abc"))
+    println(h.size(), h.block_size(), h.algorithm() === A.SHA256, Crypto.Hash(A.SHA3_256).block_size(), Crypto.Hash(A.SHAKE128, 7).size())
+    let k = Crypto.Hash(A.KECCAK_512)
+    k.update("abc")
+    let k2 = k.copy()
+    k2.update("d")
+    check("Hash keccak", k.hex_digest(), Crypto.keccak_512("abc"))
+    check("Hash keccak copy", k2.hex_digest(), Crypto.keccak_512("abcd"))
+    println(Crypto.Hash(A.CRC32).size(), Crypto.Hash(A.KECCAK_256).block_size())
+
+    ~ MACs: published vectors
+    let fox = "The quick brown fox jumps over the lazy dog"
+    check("hex_hmac md5", Crypto.hex_hmac(A.MD5, "key", fox), "80070713463e7749b90c2dc24911e275")
+    check("hex_hmac sha1", Crypto.hex_hmac(A.SHA1, "key", fox), "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9")
+    check("hex_hmac sha256", Crypto.hex_hmac(A.SHA256, "key", fox), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8")
+    check("hmac bytes", Crypto.to_hex(Crypto.hmac(A.SHA256, "key", fox)), Crypto.hex_hmac(A.SHA256, "key", fox))
+    check("hmac RFC 4231 case 2", Crypto.hex_hmac(A.SHA512, "Jefe", "what do ya want for nothing?"), "164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea2505549758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737")
+    check("hmac empty key", Crypto.hex_hmac(A.SHA256, "", ""), "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad")
+    let mac = Crypto.Hmac(A.SHA256, "key")
+    mac.update("The quick brown fox ").update("jumps over the lazy dog")
+    check("Hmac object", mac.hex_digest(), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8")
+    mac.update("more")
+    check("Hmac goes on", mac.hex_digest() === Crypto.hex_hmac(A.SHA256, "key", fox + "more"), true)
+    mac.reset()
+    check("Hmac reset", mac.hex_digest(), Crypto.hex_hmac(A.SHA256, "key", ""))
+    println(mac.size(), length(mac.digest()), Crypto.Hmac(A.SHA512, [1, 2]).size())
+    ~ CMAC AES-128, RFC 4493 example 2 (one block)
+    let cm = Crypto.Cmac(Crypto.CipherAlgorithm.AES, Crypto.from_hex("2b7e151628aed2a6abf7158809cf4f3c"))
+    cm.update(Crypto.from_hex("6bc1bee22e409f96e93d7e117393172a"))
+    check("Cmac RFC 4493", cm.hex_digest(), "070a16b46b4d4144f79bdd9dd04a287c")
+    ~ Poly1305, RFC 8439 section 2.5.2
+    let po = Crypto.Poly1305(Crypto.from_hex("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b"))
+    po.update("Cryptographic Forum Research Group")
+    check("Poly1305 RFC 8439", po.hex_digest(), "a8061dc1305136c6c22b8baf0c0127a9")
+    ~ KMAC128 sample 1 of NIST SP 800-185 (key 40..5f, data 00..03, no custom string, 32 bytes)
+    let km = Crypto.Kmac(Crypto.KmacVariant.BITS_128, Crypto.from_hex("404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f"))
+    km.update([0, 1, 2, 3])
+    println(length(km.digest()), km.hex_digest() === "e5780b0d3ea6f7d3a429c5706aa43a00fadbd7d49628839e3187243f456ee14e")
+    println(Crypto.Kmac(Crypto.KmacVariant.BITS_256, "keykeykey", 10, "custom").size())
+
+    ~ structured values are not hashed: only bytes and text
+    println(Crypto.sha256("12") === Crypto.sha256([49, 50]))
+    errors()
+}

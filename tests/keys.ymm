@@ -1,0 +1,122 @@
+import Crypto
+
+define function check(name, got, want): {
+    if got === want: {
+        println("ok  ", name)
+    }
+    else: {
+        println("BAD ", name, got)
+    }
+}
+
+define function errors(): {
+    let T = Crypto.KeyType
+    let ed = Crypto.Key.generate(T.ED25519)
+    let pub = ed.public_key()
+    try: { pub.sign("x") } catch Error as e do: { println(e.message) }
+    try: { pub.private_pem() } catch Error as e do: { println(e.message) }
+    try: { pub.private_der() } catch Error as e do: { println(e.message) }
+    try: { pub.raw_private() } catch Error as e do: { println(e.message) }
+    try: { Crypto.Key.from_private_pem("not a key") } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_private_pem: not a private key in PEM form")) }
+    try: { Crypto.Key.from_public_pem("not a key") } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_public_pem: not a public key in PEM form")) }
+    try: { Crypto.Key.from_public_der([1, 2, 3]) } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_public_der: not a public key in DER form")) }
+    try: { Crypto.Key.from_private_der([1, 2, 3]) } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_private_der: not a private key in DER form")) }
+    try: { Crypto.Key.from_raw_private(T.ED25519, [1, 2, 3]) } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_raw_private: bad raw key")) }
+    try: { Crypto.Key.from_raw_public(T.RSA, [1, 2, 3]) } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_raw_public: bad raw key")) }
+    try: { Crypto.Key.generate("rsa") } catch Error as e do: { println(e.message) }
+    try: { Crypto.Key.generate(T.RSA, 512) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Key.generate(T.ED25519, 2048) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Key.generate(T.RSA, 2048, Crypto.EcCurve.P256) } catch Error as e do: { println(e.message) }
+    try: { Crypto.Key.generate(T.EC, None, 77) } catch Error as e do: { println(e.message) }
+    let rsa = Crypto.Key.generate(T.RSA, 2048)
+    try: { rsa.public_key().decrypt([1, 2]) } catch Error as e do: { println(e.message) }
+    try: { ed.encrypt("x") } catch Error as e do: { println(e.message) }
+    try: { rsa.encrypt("x", Crypto.RsaPadding.PSS) } catch Error as e do: { println(e.message) }
+    try: { rsa.sign("x", None, Crypto.RsaPadding.OAEP) } catch Error as e do: { println(e.message) }
+    try: { ed.sign("x", None, Crypto.RsaPadding.PSS) } catch Error as e do: { println(e.message.startswith("Crypto.Key.sign: this key cannot sign this way")) }
+    try: { rsa.encrypt(Crypto.random_bytes(300)) } catch Error as e do: { println(e.message.startswith("Crypto.Key.encrypt: the data is too long")) }
+    try: { rsa.decrypt(Crypto.random_bytes(256)) } catch Error as e do: { println(e.message.startswith("Crypto.Key.decrypt: wrong key or changed data")) }
+    try: { rsa.verify("x", "not bytes") } catch Error as e do: { println(e.message) }
+    try: { rsa.derive(rsa) } catch Error as e do: { println(e.message.startswith("Crypto.Key.derive: these two keys cannot agree")) }
+    try: { rsa.derive(5) } catch Error as e do: { println(e.message) }
+    try: { rsa.encapsulate() } catch Error as e do: { println(e.message.startswith("Crypto.Key.encapsulate: this key cannot encapsulate")) }
+    let x1 = Crypto.Key.generate(T.X25519)
+    let ec1 = Crypto.Key.generate(T.EC)
+    try: { x1.derive(ec1) } catch Error as e do: { println(e.message.startswith("Crypto.Key.derive: these two keys cannot agree")) }
+    try: { x1.sign("x") } catch Error as e do: { println(e.message.startswith("Crypto.Key.sign: this key cannot sign this way")) }
+    try: { rsa.raw_public() } catch Error as e do: { println(e.message.startswith("Crypto.Key.raw_public: this key type has no raw form")) }
+    rsa.close()
+    try: { rsa.sign("x") } catch Error as e do: { println(e.message) }
+    println(rsa.closed())
+}
+
+define function main(): {
+    let T = Crypto.KeyType
+    let K = Crypto.Key
+    let A = Crypto.HashAlgorithm
+    let ed = K.generate(T.ED25519)
+    let sig = ed.sign("message")
+    println(ed.type() === T.ED25519, ed.bits(), ed.is_private(), length(sig), ed.verify("message", sig), ed.verify("messagE", sig), ed.security_bits() >= 100)
+    let pub = K.from_public_pem(ed.public_pem())
+    println(pub.is_private(), pub.verify("message", sig), ed.public_pem().startswith("-----BEGIN PUBLIC KEY-----"), pub.matches(ed), ed.matches(ed.public_key()), pub.matches(K.generate(T.ED25519)))
+    let again = K.from_private_pem(ed.private_pem())
+    println(again.sign("message") === sig, again.matches(ed))
+    let locked = ed.private_pem("secret")
+    println(locked.startswith("-----BEGIN ENCRYPTED PRIVATE KEY-----"), K.from_private_pem(locked, "secret").sign("message") === sig)
+    try: { K.from_private_pem(locked, "wrong") } catch Error as e do: { println(e.message.startswith("Crypto.Key.from_private_pem: not a private key in PEM form, or the password is wrong")) }
+    ~ DER and raw forms
+    println(K.from_private_der(ed.private_der()).sign("message") === sig, K.from_private_der(ed.private_der("pw"), "pw").matches(ed), K.from_public_der(ed.public_der()).verify("message", sig))
+    println(length(ed.raw_public()), length(ed.raw_private()), K.from_raw_private(T.ED25519, ed.raw_private()).sign("message") === sig, K.from_raw_public(T.ED25519, ed.raw_public()).verify("message", sig))
+    ~ RFC 8032 test 1: the private key 9d61...  makes the public key d75a...
+    let rfc = K.from_raw_private(T.ED25519, Crypto.from_hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"))
+    check("Ed25519 RFC 8032", Crypto.to_hex(rfc.raw_public()), "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a")
+    check("Ed25519 signature RFC 8032", Crypto.to_hex(rfc.sign([])), "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")
+
+    let ed448 = K.generate(T.ED448)
+    println(ed448.type() === T.ED448, ed448.verify("m", ed448.sign("m")), length(ed448.raw_public()))
+
+    let rsa = K.generate(T.RSA, 2048)
+    let rs = rsa.sign("doc", A.SHA512)
+    println(rsa.type() === T.RSA, rsa.bits(), length(rs), rsa.verify("doc", rs, A.SHA512), rsa.verify("doc", rs), rsa.verify("doc", rs, A.SHA512, Crypto.RsaPadding.PSS), rsa.curve())
+    let pss = rsa.sign("doc", A.SHA256, Crypto.RsaPadding.PSS)
+    println(rsa.verify("doc", pss, A.SHA256, Crypto.RsaPadding.PSS), rsa.verify("doc", pss, A.SHA256), rsa.sign("doc", A.SHA256, Crypto.RsaPadding.PSS) === pss, rsa.sign("doc") === rsa.sign("doc", A.SHA256, Crypto.RsaPadding.PKCS1))
+    println(Crypto.text_of(rsa.decrypt(rsa.encrypt("a cipher key"))), Crypto.text_of(rsa.decrypt(rsa.encrypt("oaep sha512", Crypto.RsaPadding.OAEP, A.SHA512), Crypto.RsaPadding.OAEP, A.SHA512)), Crypto.text_of(rsa.decrypt(rsa.encrypt("old pkcs1", Crypto.RsaPadding.PKCS1), Crypto.RsaPadding.PKCS1)))
+    println(length(rsa.public_key().encrypt("x")), rsa.public_key().is_private(), K.from_public_der(rsa.public_der()).verify("doc", rs, A.SHA512))
+
+    let ec1 = K.generate(T.EC)
+    let ec2 = K.generate(T.EC, None, Crypto.EcCurve.P256)
+    let es = ec1.sign("m")
+    println(ec1.type() === T.EC, ec1.bits(), ec1.curve() === Crypto.EcCurve.P256, ec1.verify("m", es), ec2.verify("m", es), ec1.derive(ec2) === ec2.derive(ec1), length(ec1.derive(ec2)))
+    for c in [Crypto.EcCurve.P384, Crypto.EcCurve.P521, Crypto.EcCurve.SECP256K1, Crypto.EcCurve.BRAINPOOL_P256R1, Crypto.EcCurve.BRAINPOOL_P384R1, Crypto.EcCurve.BRAINPOOL_P512R1] do: {
+        let k = K.generate(T.EC, None, c)
+        println(Crypto.EcCurve.name(c), k.bits(), k.curve() === c, k.verify("m", k.sign("m", A.SHA384), A.SHA384))
+    }
+    let x1 = K.generate(T.X25519)
+    let x2 = K.generate(T.X25519)
+    let shared = x1.derive(x2.public_key())
+    println(shared === x2.derive(x1), length(shared), length(Crypto.hkdf(shared, "salt", "chat key", 32)), x1.curve())
+    ~ RFC 7748 section 6.1: Alice and Bob
+    let alice = K.from_raw_private(T.X25519, Crypto.from_hex("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"))
+    let bob = K.from_raw_public(T.X25519, Crypto.from_hex("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"))
+    check("X25519 RFC 7748", Crypto.to_hex(alice.derive(bob)), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
+    let x4 = K.generate(T.X448)
+    println(length(x4.derive(K.generate(T.X448))), x4.bits())
+
+    ~ post-quantum keys need OpenSSL 3.5 or later
+    if Crypto.version().startswith("OpenSSL 3.0") or Crypto.version().startswith("OpenSSL 3.1") or Crypto.version().startswith("OpenSSL 3.2") or Crypto.version().startswith("OpenSSL 3.3") or Crypto.version().startswith("OpenSSL 3.4"): {
+        println("post-quantum: skipped")
+    }
+    else: {
+        let kem = K.generate(T.ML_KEM_768)
+        let enc = kem.public_key().encapsulate()
+        println(kem.type() === T.ML_KEM_768, length(enc[0]), length(enc[1]), kem.decapsulate(enc[0]) === enc[1])
+        println(K.from_private_pem(kem.private_pem()).decapsulate(enc[0]) === enc[1], K.from_raw_public(T.ML_KEM_768, kem.raw_public()).encapsulate()[1] !== enc[1])
+        let dsa = K.generate(T.ML_DSA_65)
+        let ds = dsa.sign("pq message")
+        println(dsa.type() === T.ML_DSA_65, length(ds), dsa.verify("pq message", ds), dsa.public_key().verify("pq message", ds), dsa.verify("other", ds))
+        let kem2 = K.generate(T.ML_KEM_512)
+        println(length(kem2.public_key().encapsulate()[0]))
+        println(K.generate(T.ML_DSA_44).bits() < K.generate(T.ML_DSA_87).bits())
+    }
+    errors()
+}

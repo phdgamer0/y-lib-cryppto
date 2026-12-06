@@ -1,0 +1,47 @@
+ok   Base64
+ok   Base64 back
+ok   Base64 no padding
+ok   Base64 three bytes
+ok   Base64 url safe
+ok   Base64 standard
+ok   Base64 url back
+ok   Hex
+ok   Hex back
+ok   bytes_of
+ok   to_hex of text
+ok   pbkdf2 c=1
+ok   pbkdf2 c=2
+ok   pbkdf2 sha1 RFC 6070
+ok   scrypt RFC 7914
+ok   hkdf RFC 5869 case 1
+ok   hkdf extract
+ok   hkdf expand
+ok   argon2id
+ok   argon2i
+ok   argon2d
+ok   argon2 default size
+ok   x963kdf
+ok   sskdf
+20 16 false 5 32 16
+true true
+true false false true
+Crypto.from_hex: hex text needs an even number of digits
+Crypto.from_hex: not a hex digit at position 0
+Crypto.from_base64: the length is not valid Base64
+Crypto.from_base64: not Base64 text
+Crypto.from_base64: not Base64 text
+Crypto.to_hex: argument 1 'data' must be str | list[int], got int
+Crypto.text_of: argument 1 'data' must be list[int], got str
+Crypto.text_of: every element must be an int from 0 to 255
+Crypto.random_bytes: n must be from 0 to 16777216, got -1
+Crypto.random_bytes takes 1 argument(s), got 0
+Crypto.random_int: low is greater than high
+Crypto.pbkdf2: iterations must be from 1 to 1073741824, got 0
+Crypto.pbkdf2: CRC32 is not an OpenSSL digest, it cannot be used here
+Crypto.pbkdf2: argument 5 'algorithm' must be HashAlgorithm, got str
+Crypto.pbkdf2: argument 1 'password' must be str | list[int], got None
+Crypto.scrypt: derivation failed (n must be a power of two; more than 2 GiB of memory is refused)
+Crypto.argon2: the salt must have at least 8 bytes
+Crypto.hkdf: length must be from 1 to 65536, got 0
+Crypto.hkdf: length must be from 1 to 65536, got 100000
+true

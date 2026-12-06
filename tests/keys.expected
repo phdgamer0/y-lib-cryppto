@@ -1,0 +1,59 @@
+true 256 true 64 true false true
+false true true true true false
+true true
+true true
+true
+true true true
+32 32 true true
+ok   Ed25519 RFC 8032
+ok   Ed25519 signature RFC 8032
+true true 57
+true 2048 256 true false false None
+true false false true
+a cipher key oaep sha512 old pkcs1
+256 false true
+true 256 true true false true 32
+P384 384 true true
+P521 521 true true
+SECP256K1 256 true true
+BRAINPOOL_P256R1 256 true true
+BRAINPOOL_P384R1 384 true true
+BRAINPOOL_P512R1 512 true true
+true 32 32 None
+ok   X25519 RFC 7748
+56 448
+true 1088 32 true
+true true
+true 3309 true true false
+768
+true
+Crypto.Key.sign: this is a public key; the private key is needed
+Crypto.Key.private_pem: this is a public key; the private key is needed
+Crypto.Key.private_der: this is a public key; the private key is needed
+Crypto.Key.raw_private: this is a public key; the private key is needed
+true
+true
+true
+true
+true
+true
+Crypto.Key.generate: argument 1 'type' must be KeyType, got str
+Crypto.Key.generate: rsa_bits must be from 2048 to 16384, got 512
+Crypto.Key.generate: rsa_bits applies to RSA keys only
+Crypto.Key.generate: curve applies to EC keys only
+Crypto.Key.generate: argument 3 'curve' must be EcCurve, got int
+Crypto.Key.decrypt: this is a public key; the private key is needed
+Crypto.Key.encrypt: only an RSA key encrypts directly; with other keys use derive, then hkdf, then Crypto.encrypt
+Crypto.Key.encrypt: PSS is for signatures; use OAEP or PKCS1
+Crypto.Key.sign: OAEP is for encryption; sign with PKCS1 or PSS
+true
+true
+true
+Crypto.Key.verify: argument 2 'signature' must be list[int], got str
+true
+Crypto.Key.derive: argument 1 'peer' must be Key, got int
+true
+true
+true
+Key is closed
+true

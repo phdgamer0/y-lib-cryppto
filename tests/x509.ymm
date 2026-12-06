@@ -1,43 +1,71 @@
 import Crypto
-import * from Crypto
 
 define function main(): {
+    let T = Crypto.KeyType
+    let K = Crypto.Key
+    let Cert = Crypto.Certificate
     ~ a certificate authority, a server certificate signed by it, and a stranger
-    let caKey = GenerateKeyPair("ec")
-    let ca = CreateCertificate({"CN": "Test Root", "O": "y-- tests"}, caKey, caKey, 3650, None, None, true)
-    let srvKey = GenerateKeyPair("ed25519")
-    let srv = CreateCertificate({"CN": "localhost"}, srvKey, caKey, 30, ca, ["localhost", "127.0.0.1", "::1"])
-    let otherKey = GenerateKeyPair("ec")
-    let other = CreateCertificate({"CN": "Other Root"}, otherKey, otherKey, 10, None, None, true)
+    let caKey = K.generate(T.EC)
+    let ca = Cert.create({"CN": "Test Root", "O": "y-- tests"}, caKey, caKey, 3650, None, None, true)
+    let srvKey = K.generate(T.ED25519)
+    let srv = Cert.create({"CN": "localhost"}, srvKey, caKey, 30, ca, ["localhost", "127.0.0.1", "::1"])
+    let otherKey = K.generate(T.EC)
+    let other = Cert.create({"CN": "Other Root"}, otherKey, otherKey, 10, None, None, true)
 
-    println(ca.subject()["CN"], ca.subject()["O"], ca.issuer()["CN"], ca.isCa(), ca.validNow())
-    println(srv.subject()["CN"], srv.issuer()["CN"], srv.isCa(), srv.validNow(), srv.altNames())
-    println(length(srv.serial()) > 8, srv.serial() === ca.serial(), length(srv.fingerprint()), length(srv.fingerprint("sha1")))
-    println(srv.notBefore().endswith("Z"), length(srv.notAfter()), srv.notBefore() < srv.notAfter())
-    println(srv.signedBy(ca), srv.signedBy(caKey), srv.signedBy(other), srv.signedBy(otherKey), ca.signedBy(ca))
-    println(srv.publicKey().type(), srv.publicKey().isPrivate(), srv.publicKey().verify("m", srvKey.sign("m")))
+    println(ca.subject()["CN"], ca.subject()["O"], ca.issuer()["CN"], ca.is_ca(), ca.valid_now(), ca.version())
+    println(srv.subject()["CN"], srv.issuer()["CN"], srv.is_ca(), srv.valid_now(), srv.alt_names())
+    println(length(srv.serial()) > 8, srv.serial() === ca.serial(), length(srv.fingerprint()), length(srv.fingerprint(Crypto.HashAlgorithm.SHA1)), srv.signature_algorithm(), ca.signature_algorithm())
+    println(srv.not_before().endswith("Z"), length(srv.not_after()), srv.not_before() < srv.not_after())
+    println(srv.signed_by(ca), srv.signed_by(caKey), srv.signed_by(other), srv.signed_by(otherKey), ca.signed_by(ca))
+    println(srv.public_key().type() === T.ED25519, srv.public_key().is_private(), srv.public_key().verify("m", srvKey.sign("m")))
+    println(srv.matches_host("localhost"), srv.matches_host("127.0.0.1"), srv.matches_host("::1"), srv.matches_host("example.org"), srv.matches_host("10.0.0.1"))
 
-    println(VerifyChain(srv, [ca]), ChainError(srv, [ca]) === "", VerifyChain(srv, [other]), ChainError(srv, [other]))
-    println(VerifyChain(srv, []), VerifyChain(ca, [ca]))
+    println(srv.verify_chain([ca]), srv.chain_error([ca]) === "", srv.verify_chain([other]), srv.chain_error([other]))
+    println(srv.verify_chain([]), ca.verify_chain([ca]))
 
     ~ a chain of three: root -> intermediate -> leaf
-    let midKey = GenerateKeyPair("rsa", 2048)
-    let mid = CreateCertificate({"CN": "Test Intermediate"}, midKey, caKey, 365, ca, None, true)
-    let leafKey = GenerateKeyPair("ec")
-    let leaf = CreateCertificate({"CN": "leaf.example"}, leafKey, midKey, 30, mid, ["leaf.example"])
-    println(VerifyChain(leaf, [ca], [mid]), VerifyChain(leaf, [ca]), ChainError(leaf, [ca]))
+    let midKey = K.generate(T.RSA, 2048)
+    let mid = Cert.create({"CN": "Test Intermediate"}, midKey, caKey, 365, ca, None, true, Crypto.HashAlgorithm.SHA384)
+    let leafKey = K.generate(T.EC)
+    let leaf = Cert.create({"CN": "leaf.example"}, leafKey, midKey, 30, mid, ["leaf.example", "*.leaf.example"])
+    println(leaf.verify_chain([ca], [mid]), leaf.verify_chain([ca]), leaf.chain_error([ca]), mid.signature_algorithm(), leaf.matches_host("www.leaf.example"))
 
-    ~ PEM round trip
+    ~ PEM and DER round trips
     let pem = srv.pem()
-    let back = LoadCertificate(pem)
-    println(pem.startswith("-----BEGIN CERTIFICATE-----"), back.fingerprint() === srv.fingerprint(), back.altNames() === srv.altNames(), VerifyChain(back, [LoadCertificate(ca.pem())]))
+    let back = Cert.from_pem(pem)
+    println(pem.startswith("-----BEGIN CERTIFICATE-----"), back.fingerprint() === srv.fingerprint(), back.alt_names() === srv.alt_names(), back.verify_chain([Cert.from_pem(ca.pem())]))
+    let der = Cert.from_der(srv.der())
+    println(length(srv.der()) > 100, der.fingerprint() === srv.fingerprint(), der.pem() === pem)
 
-    try: { LoadCertificate("nope") } catch Error as e do: { println(e.message.startswith("Crypto.LoadCertificate: not a certificate in PEM form")) }
-    try: { CreateCertificate({}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message) }
-    try: { CreateCertificate({"CN": 5}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message) }
-    try: { CreateCertificate({"NOPE": "x"}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message.startswith("Crypto.CreateCertificate: unknown or bad subject part 'NOPE'")) }
-    try: { CreateCertificate({"CN": "x"}, srvKey, srvKey, 0) } catch Error as e do: { println(e.message) }
-    try: { CreateCertificate({"CN": "x"}, srvKey, LoadPublicKey(srvKey.publicPem()), 30) } catch Error as e do: { println(e.message) }
-    try: { CreateCertificate({"CN": "x"}, srvKey, GenerateKeyPair("x25519"), 30) } catch Error as e do: { println(e.message.startswith("Crypto.CreateCertificate: cannot sign")) }
-    try: { srv.signedBy(5) } catch Error as e do: { println(e.message) }
+    ~ a signing request: the owner makes it, the authority turns it into a certificate
+    let reqKey = K.generate(T.EC)
+    let req = Crypto.CertificateRequest.create({"CN": "shop.example", "O": "Shop"}, reqKey, ["shop.example", "10.1.2.3"])
+    println(req.subject()["CN"], req.alt_names(), req.verify(), req.public_key().matches(reqKey), req.pem().startswith("-----BEGIN CERTIFICATE REQUEST-----"), length(req.der()) > 100)
+    let back2 = Crypto.CertificateRequest.from_pem(req.pem())
+    println(back2.subject()["O"], back2.verify(), back2.alt_names())
+    let issued = Cert.from_request(back2, caKey, 90, ca)
+    println(issued.subject()["CN"], issued.issuer()["CN"], issued.alt_names(), issued.public_key().matches(reqKey), issued.verify_chain([ca]), issued.is_ca(), issued.matches_host("shop.example"))
+    let selfIssued = Cert.from_request(req, reqKey, 5, None, true)
+    println(selfIssued.is_ca(), selfIssued.signed_by(selfIssued), selfIssued.issuer()["CN"])
+
+    try: { Cert.from_pem("nope") } catch Error as e do: { println(e.message.startswith("Crypto.Certificate.from_pem: not a certificate in PEM form")) }
+    try: { Cert.from_der([1, 2, 3]) } catch Error as e do: { println(e.message.startswith("Crypto.Certificate.from_der: not a certificate in DER form")) }
+    try: { Crypto.CertificateRequest.from_pem("nope") } catch Error as e do: { println(e.message.startswith("Crypto.CertificateRequest.from_pem: not a certificate request in PEM form")) }
+    try: { Cert.create({}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message) }
+    try: { Cert.create({"CN": 5}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message) }
+    try: { Cert.create({"NOPE": "x"}, srvKey, srvKey, 30) } catch Error as e do: { println(e.message.startswith("Crypto.Certificate.create: unknown or bad subject part 'NOPE'")) }
+    try: { Cert.create({"CN": "x"}, srvKey, srvKey, 0) } catch Error as e do: { println(e.message) }
+    try: { Cert.create({"CN": "x"}, srvKey, srvKey.public_key(), 30) } catch Error as e do: { println(e.message) }
+    try: { Cert.create({"CN": "x"}, srvKey, K.generate(T.X25519), 30) } catch Error as e do: { println(e.message.startswith("Crypto.Certificate.create: cannot sign")) }
+    try: { Cert.create({"CN": "x"}, srvKey, srvKey, 30, None, ["a,b"]) } catch Error as e do: { println(e.message) }
+    try: { Cert.create({"CN": "x"}, caKey, caKey, 30, None, None, None, Crypto.HashAlgorithm.CRC32) } catch Error as e do: { println(e.message) }
+    try: { Crypto.CertificateRequest.create({"CN": "x"}, reqKey.public_key()) } catch Error as e do: { println(e.message) }
+    try: { Crypto.CertificateRequest.create({}, reqKey) } catch Error as e do: { println(e.message) }
+    try: { srv.signed_by(5) } catch Error as e do: { println(e.message) }
+    try: { srv.verify_chain(ca) } catch Error as e do: { println(e.message) }
+    try: { srv.verify_chain([5]) } catch Error as e do: { println(e.message) }
+    try: { srv.matches_host(5) } catch Error as e do: { println(e.message) }
+    ca.close()
+    try: { srv.verify_chain([ca]) } catch Error as e do: { println(e.message) }
+    try: { ca.pem() } catch Error as e do: { println(e.message) }
 }
