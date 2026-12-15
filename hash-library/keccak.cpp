@@ -8,7 +8,12 @@
 
 // big endian architectures need #define __BYTE_ORDER __BIG_ENDIAN
 #if !defined(_MSC_VER) && !defined(_WIN32)
+// <endian.h> exists on Linux only; without it __BYTE_ORDER stays undefined and the code takes little endian
+#if defined(__has_include)
+#if __has_include(<endian.h>)
 #include <endian.h>
+#endif
+#endif
 #endif
 
 
