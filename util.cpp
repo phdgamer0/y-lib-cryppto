@@ -5,6 +5,14 @@
 #include <openssl/kdf.h>
 #include <openssl/rand.h>
 #include <algorithm>
+
+// Argon2 arrived in OpenSSL 3.2; with older headers the parameter names are spelled out so the library still builds,
+// and Crypto.argon2 reports at run time that this OpenSSL has no Argon2.
+#ifndef OSSL_KDF_PARAM_ARGON2_MEMCOST
+#define OSSL_KDF_PARAM_ARGON2_MEMCOST "memcost"
+#define OSSL_KDF_PARAM_ARGON2_LANES "lanes"
+#define OSSL_KDF_PARAM_ARGON2_AD "ad"
+#endif
 using namespace ymmlib;
 
 const char *DATA = "str | list[int]";
