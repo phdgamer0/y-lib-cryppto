@@ -1,0 +1,9 @@
+{
+  "name": "Crypto",
+  "description": "Hashes, ciphers, keys and X.509 certificates.",
+  "version": "0.1.0",
+  "kind": "cpp",
+  "entry": "liby-crypto.so",
+  "abi": 1,
+  "dependencies": {}
+}
