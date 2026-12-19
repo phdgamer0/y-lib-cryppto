@@ -17,7 +17,7 @@ using namespace ymmlib;
 #endif
 
 static Value nameDict(const X509_NAME *n) {
-	std::unordered_map<Value, Value, ValueHash, ValueEqual> out;
+	ValueMap out;
 	for (int i = 0; i < X509_NAME_entry_count(n); i++) {
 		const X509_NAME_ENTRY *e = X509_NAME_get_entry(n, i);
 		unsigned char *utf8 = nullptr;
