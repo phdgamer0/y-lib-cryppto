@@ -87,7 +87,7 @@ static std::vector<Value> namesOf(GENERAL_NAMES *names) {
 			out.push_back(Value::String(std::string(reinterpret_cast<const char *>(ASN1_STRING_get0_data(g->d.dNSName)), (size_t)STR_LEN(g->d.dNSName))));
 		else if (g->type == GEN_IPADD) {
 			char buf[INET6_ADDRSTRLEN] = "";
-			int len = STR_LEN(g->d.iPAddress);
+			int len = (int)STR_LEN(g->d.iPAddress);
 			inet_ntop(len == 4 ? AF_INET : AF_INET6, ASN1_STRING_get0_data(g->d.iPAddress), buf, sizeof buf);
 			out.push_back(Value::String(buf));
 		}

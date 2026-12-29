@@ -301,7 +301,7 @@ Class *registerKeys(Module &m) {
 			needPrivate(a, k, "decrypt");
 		if (!EVP_PKEY_is_a(k->pkey, "RSA"))
 			throw ValueError(fn + ": only an RSA key encrypts directly; with other keys use derive, then hkdf, then Crypto.encrypt", a.line, a.col);
-		long long pad = a.has(1) ? a.i(1) : OAEP;
+		long long pad = a.has(1) ? a.i(1) : (long long)OAEP;
 		if (pad == PSS)
 			throw ValueError(fn + ": PSS is for signatures; use OAEP or PKCS1", a.line, a.col);
 		std::string d = dataArg(a, 0, fn), out;
