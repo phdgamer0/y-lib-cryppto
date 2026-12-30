@@ -97,6 +97,8 @@ The library is written on [`y-lib-kit`](../y-lib-kit) (`ymmlib.hpp`). With `y---
 folder: `bash ../y-lib-kit/libtest.sh . ../y---lang` builds it, runs `tests/` on the VM, from `.ymc` and as a
 native executable, and rewrites `docs/` from the library's own declarations.
 
+On Windows (Visual Studio) OpenSSL is linked into the DLL (`libcrypto_static.lib` of the OpenSSL 3 developer package), so no OpenSSL DLL is needed at run time.
+
 ## Documentation
 
 Full documentation, including manual pages and reference texts, are available in the [`docs/`](docs/) directory:
