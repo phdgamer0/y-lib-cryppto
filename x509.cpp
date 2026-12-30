@@ -5,7 +5,12 @@
 #include <openssl/pem.h>
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
+#ifdef _WIN32
+#include <ws2tcpip.h>
+#define timegm _mkgmtime
+#else
 #include <arpa/inet.h>
+#endif
 #include <ctime>
 using namespace ymmlib;
 
