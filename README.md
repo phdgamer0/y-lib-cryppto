@@ -111,6 +111,13 @@ You can view the documentation using:
 man -l docs/crypto.man
 ```
 
+## Code of other projects
+
+The library contains code of these projects.
+
+- OpenSSL 3, from the OpenSSL that is installed on the build machine. On Windows its static libraries are linked into the DLL. On Linux and macOS the library links the OpenSSL of the system and contains none. OpenSSL 3 is under the Apache License 2.0: [LICENSE.txt](https://github.com/openssl/openssl/blob/openssl-3.5.0/LICENSE.txt).
+- The hash functions Keccak (SHA-3) and CRC32 by Stephan Brumme, copied into `hash-library/` and built on every system. zlib licence: [hash-library/LICENSE](hash-library/LICENSE).
+
 ## License
 
 This project is licensed under the same license as the **y--** programming language. See the [LICENSE](LICENSE) file for details.
