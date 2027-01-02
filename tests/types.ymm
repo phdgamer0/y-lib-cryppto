@@ -1,0 +1,20 @@
+#mode=strict
+~ full types: names for optional parameters, dicts of str, a typed tuple
+import Crypto
+define function main() -> None: {
+   let const key := Crypto.Key.generate(Crypto.KeyType.EC, %curve = Crypto.EcCurve.P256)
+   let const cert := Crypto.Certificate.create({"CN": "types.example", "O": "y--"}, key, key, 1, %is_ca = true, %alt_names = ["types.example"])
+   let const subject: dict[str, str] = cert.subject()
+   let const issuer: dict[str, str] = cert.issuer()
+   println(subject["CN"], issuer["O"], cert.alt_names())
+   let const req := Crypto.CertificateRequest.create(%subject = {"CN": "req.example"}, %key = key, %algorithm = Crypto.HashAlgorithm.SHA384)
+   let const rs: dict[str, str] = req.subject()
+   println(rs["CN"], req.verify())
+   println(Crypto.version().startswith("OpenSSL 3.5") or not Crypto.version().startswith("OpenSSL 3.0"))
+   if not (Crypto.version().startswith("OpenSSL 3.0") or Crypto.version().startswith("OpenSSL 3.1") or Crypto.version().startswith("OpenSSL 3.2") or Crypto.version().startswith("OpenSSL 3.3") or Crypto.version().startswith("OpenSSL 3.4")): {
+      let const kem := Crypto.Key.generate(Crypto.KeyType.ML_KEM_768)
+      let const enc: tuple[list[int], list[int]] = kem.public_key().encapsulate()
+      let const ct, secret = enc
+      println(length(ct), length(secret), kem.decapsulate(ct) === secret)
+   }
+}

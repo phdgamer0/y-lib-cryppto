@@ -516,7 +516,7 @@ Decrypt what encrypt made, with the RSA private key (same padding and algorithm)
 .PP
 The secret shared by this private key and the other side's public key (EC, X25519, X448). Both sides get the same bytes; pass them through hkdf before use as a cipher key.
 .SH METHOD
-.B Key.encapsulate() \-> tuple
+.B Key.encapsulate() \-> tuple[list[int], list[int]]
 .PP
 With a public ML_KEM key: a tuple (ciphertext, secret). Send the ciphertext; the holder of the private key gets the same secret from decapsulate.
 .SH METHOD
@@ -528,7 +528,7 @@ With a private ML_KEM key: the secret that the ciphertext from encapsulate holds
 .PP
 An X.509 certificate: a public key with a name, a validity period and the signature of an issuer. Made by Certificate.create, Certificate.from_request, Certificate.from_pem or Certificate.from_der. Owns a resource: released by close(), by `delete`, or when the last reference dies.
 .SH STATIC
-.B Certificate.create(subject: dict, public_key: Key, signing_key: Key, days: int, issuer?: Certificate, alt_names?: list[str], is_ca?: bool, algorithm?: HashAlgorithm) \-> Certificate
+.B Certificate.create(subject: dict[str, str], public_key: Key, signing_key: Key, days: int, issuer?: Certificate, alt_names?: list[str], is_ca?: bool, algorithm?: HashAlgorithm) \-> Certificate
 .PP
 A new certificate for public_key. subject is a dict of name parts such as {"CN": "example.org", "O": "Example"}. Without issuer it is self\-signed (signing_key is then the same key pair). With issuer, signing_key is the issuer's private key. alt_names are the host names and IP addresses a TLS client checks ("example.org", "127.0.0.1"). is_ca true makes a certificate that may sign others. algorithm is the signature digest (default SHA256; not used by ED25519, ED448, ML_DSA).
 .SH STATIC
@@ -572,11 +572,11 @@ The certificate as PEM text. Public: safe to give away.
 .PP
 The certificate as DER bytes.
 .SH METHOD
-.B Certificate.subject() \-> dict
+.B Certificate.subject() \-> dict[str, str]
 .PP
 The name the certificate is for, as a dict such as {"CN": "example.org"}.
 .SH METHOD
-.B Certificate.issuer() \-> dict
+.B Certificate.issuer() \-> dict[str, str]
 .PP
 The name of who signed it.
 .SH METHOD
@@ -628,7 +628,7 @@ True when the signature on this certificate was made by the given issuer certifi
 .PP
 A certificate signing request (CSR): a public key and a name, signed by the key's owner, to send to a certificate authority. Made by CertificateRequest.create or CertificateRequest.from_pem; the authority makes the certificate with Certificate.from_request. Owns a resource: released by close(), by `delete`, or when the last reference dies.
 .SH STATIC
-.B CertificateRequest.create(subject: dict, key: Key, alt_names?: list[str], algorithm?: HashAlgorithm) \-> CertificateRequest
+.B CertificateRequest.create(subject: dict[str, str], key: Key, alt_names?: list[str], algorithm?: HashAlgorithm) \-> CertificateRequest
 .PP
 A signing request for key's public part, signed with its private part. subject is a dict such as {"CN": "example.org"}; alt_names are host names and IP addresses.
 .SH STATIC
@@ -652,7 +652,7 @@ The request as PEM text.
 .PP
 The request as DER bytes.
 .SH METHOD
-.B CertificateRequest.subject() \-> dict
+.B CertificateRequest.subject() \-> dict[str, str]
 .PP
 The name the request asks a certificate for.
 .SH METHOD

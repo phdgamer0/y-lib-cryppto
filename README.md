@@ -74,6 +74,7 @@ define function main(): {
     let ca = Crypto.Certificate.create({"CN": "My Root"}, ca_key, ca_key, 3650, None, None, true)
     let server_key = Crypto.Key.generate(Crypto.KeyType.EC)
     let cert = Crypto.Certificate.create({"CN": "localhost"}, server_key, ca_key, 30, ca, ["localhost", "127.0.0.1"])
+    ~ or with names, skipping the optional parameters in between: Crypto.Certificate.create({"CN": "root"}, key, key, 30, %is_ca = true)
     println(cert.verify_chain([ca]), cert.matches_host("localhost"))
 }
 ```

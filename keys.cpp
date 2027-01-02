@@ -343,7 +343,7 @@ Class *registerKeys(Module &m) {
 			fail(a, "Crypto.Key.derive", "these two keys cannot agree on a secret (both must be EC on one curve, or both X25519, or both X448)");
 		return bytesValue(out);
 	});
-	K.method("encapsulate", {}, "tuple", "With a public ML_KEM key: a tuple (ciphertext, secret). Send the ciphertext; the holder of the private key gets the same secret from decapsulate.", [](Args &a) {
+	K.method("encapsulate", {}, "tuple[list[int], list[int]]", "With a public ML_KEM key: a tuple (ciphertext, secret). Send the ciphertext; the holder of the private key gets the same secret from decapsulate.", [](Args &a) {
 		Key *k = a.handle<Key>();
 		EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(k->pkey, nullptr);
 		size_t cl = 0, sl = 0;

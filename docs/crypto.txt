@@ -518,7 +518,7 @@ METHOD: Key.derive(peer: Key) -> list[int]
     The secret shared by this private key and the other side's public key (EC, X25519, X448). Both sides get the same bytes; pass them through hkdf before use as a cipher key.
 
 
-METHOD: Key.encapsulate() -> tuple
+METHOD: Key.encapsulate() -> tuple[list[int], list[int]]
     With a public ML_KEM key: a tuple (ciphertext, secret). Send the ciphertext; the holder of the private key gets the same secret from decapsulate.
 
 
@@ -530,7 +530,7 @@ CLASS: Crypto.Certificate
     An X.509 certificate: a public key with a name, a validity period and the signature of an issuer. Made by Certificate.create, Certificate.from_request, Certificate.from_pem or Certificate.from_der. Owns a resource: released by close(), by `delete`, or when the last reference dies.
 
 
-STATIC: Certificate.create(subject: dict, public_key: Key, signing_key: Key, days: int, issuer?: Certificate, alt_names?: list[str], is_ca?: bool, algorithm?: HashAlgorithm) -> Certificate
+STATIC: Certificate.create(subject: dict[str, str], public_key: Key, signing_key: Key, days: int, issuer?: Certificate, alt_names?: list[str], is_ca?: bool, algorithm?: HashAlgorithm) -> Certificate
     A new certificate for public_key. subject is a dict of name parts such as {"CN": "example.org", "O": "Example"}. Without issuer it is self-signed (signing_key is then the same key pair). With issuer, signing_key is the issuer's private key. alt_names are the host names and IP addresses a TLS client checks ("example.org", "127.0.0.1"). is_ca true makes a certificate that may sign others. algorithm is the signature digest (default SHA256; not used by ED25519, ED448, ML_DSA).
 
 
@@ -574,11 +574,11 @@ METHOD: Certificate.der() -> list[int]
     The certificate as DER bytes.
 
 
-METHOD: Certificate.subject() -> dict
+METHOD: Certificate.subject() -> dict[str, str]
     The name the certificate is for, as a dict such as {"CN": "example.org"}.
 
 
-METHOD: Certificate.issuer() -> dict
+METHOD: Certificate.issuer() -> dict[str, str]
     The name of who signed it.
 
 
@@ -630,7 +630,7 @@ CLASS: Crypto.CertificateRequest
     A certificate signing request (CSR): a public key and a name, signed by the key's owner, to send to a certificate authority. Made by CertificateRequest.create or CertificateRequest.from_pem; the authority makes the certificate with Certificate.from_request. Owns a resource: released by close(), by `delete`, or when the last reference dies.
 
 
-STATIC: CertificateRequest.create(subject: dict, key: Key, alt_names?: list[str], algorithm?: HashAlgorithm) -> CertificateRequest
+STATIC: CertificateRequest.create(subject: dict[str, str], key: Key, alt_names?: list[str], algorithm?: HashAlgorithm) -> CertificateRequest
     A signing request for key's public part, signed with its private part. subject is a dict such as {"CN": "example.org"}; alt_names are host names and IP addresses.
 
 
@@ -654,7 +654,7 @@ METHOD: CertificateRequest.der() -> list[int]
     The request as DER bytes.
 
 
-METHOD: CertificateRequest.subject() -> dict
+METHOD: CertificateRequest.subject() -> dict[str, str]
     The name the request asks a certificate for.
 
 

@@ -192,7 +192,7 @@ void registerX509(Module &m, Class *kp) {
 	R.resource([](void *p) { X509_REQ_free(static_cast<X509_REQ *>(p)); });
 	Class *rp = &R;
 
-	C.staticFn("create", {{"subject", "dict"}, {"public_key", "Key"}, {"signing_key", "Key"}, {"days", "int"}, {"issuer?", "Certificate"}, {"alt_names?", "list[str]"}, {"is_ca?", "bool"}, {"algorithm?", "HashAlgorithm"}}, "Certificate",
+	C.staticFn("create", {{"subject", "dict[str, str]"}, {"public_key", "Key"}, {"signing_key", "Key"}, {"days", "int"}, {"issuer?", "Certificate"}, {"alt_names?", "list[str]"}, {"is_ca?", "bool"}, {"algorithm?", "HashAlgorithm"}}, "Certificate",
 		"A new certificate for public_key. subject is a dict of name parts such as {\"CN\": \"example.org\", \"O\": \"Example\"}. Without issuer it is self-signed (signing_key is then the same key pair). With issuer, signing_key is the issuer's private key. alt_names are the host names and IP addresses a TLS client checks (\"example.org\", \"127.0.0.1\"). is_ca true makes a certificate that may sign others. algorithm is the signature digest (default SHA256; not used by ED25519, ED448, ML_DSA).",
 		[cp, kp](Args &a) {
 			const std::string fn = "Crypto.Certificate.create";
@@ -275,8 +275,8 @@ void registerX509(Module &m, Class *kp) {
 		X509 *x = a.handle<X509>();
 		return bytesValue(derOf(a, "Crypto.Certificate.der", [x](unsigned char **p) { return i2d_X509(x, p); }));
 	});
-	C.method("subject", {}, "dict", "The name the certificate is for, as a dict such as {\"CN\": \"example.org\"}.", [](Args &a) { return nameDict(X509_get_subject_name(a.handle<X509>())); });
-	C.method("issuer", {}, "dict", "The name of who signed it.", [](Args &a) { return nameDict(X509_get_issuer_name(a.handle<X509>())); });
+	C.method("subject", {}, "dict[str, str]", "The name the certificate is for, as a dict such as {\"CN\": \"example.org\"}.", [](Args &a) { return nameDict(X509_get_subject_name(a.handle<X509>())); });
+	C.method("issuer", {}, "dict[str, str]", "The name of who signed it.", [](Args &a) { return nameDict(X509_get_issuer_name(a.handle<X509>())); });
 	C.method("serial", {}, "str", "The serial number in hex.", [](Args &a) {
 		BIGNUM *bn = ASN1_INTEGER_to_BN(X509_get0_serialNumber(a.handle<X509>()), nullptr);
 		char *h = BN_bn2hex(bn);
@@ -332,7 +332,7 @@ void registerX509(Module &m, Class *kp) {
 		return Value::Bool(r == 1);
 	});
 
-	R.staticFn("create", {{"subject", "dict"}, {"key", "Key"}, {"alt_names?", "list[str]"}, {"algorithm?", "HashAlgorithm"}}, "CertificateRequest", "A signing request for key's public part, signed with its private part. subject is a dict such as {\"CN\": \"example.org\"}; alt_names are host names and IP addresses.", [rp, kp](Args &a) {
+	R.staticFn("create", {{"subject", "dict[str, str]"}, {"key", "Key"}, {"alt_names?", "list[str]"}, {"algorithm?", "HashAlgorithm"}}, "CertificateRequest", "A signing request for key's public part, signed with its private part. subject is a dict such as {\"CN\": \"example.org\"}; alt_names are host names and IP addresses.", [rp, kp](Args &a) {
 		const std::string fn = "Crypto.CertificateRequest.create";
 		Key *k = a.handle<Key>(1, *kp);
 		if (!k->priv)
@@ -372,7 +372,7 @@ void registerX509(Module &m, Class *kp) {
 		X509_REQ *r = a.handle<X509_REQ>();
 		return bytesValue(derOf(a, "Crypto.CertificateRequest.der", [r](unsigned char **p) { return i2d_X509_REQ(r, p); }));
 	});
-	R.method("subject", {}, "dict", "The name the request asks a certificate for.", [](Args &a) { return nameDict(X509_REQ_get_subject_name(a.handle<X509_REQ>())); });
+	R.method("subject", {}, "dict[str, str]", "The name the request asks a certificate for.", [](Args &a) { return nameDict(X509_REQ_get_subject_name(a.handle<X509_REQ>())); });
 	R.method("alt_names", {}, "list[str]", "The host names and IP addresses the request asks for.", [](Args &a) {
 		STACK_OF(X509_EXTENSION) *exts = X509_REQ_get_extensions(a.handle<X509_REQ>());
 		auto out = namesOf(static_cast<GENERAL_NAMES *>(X509V3_get_d2i(exts, NID_subject_alt_name, nullptr, nullptr)));
